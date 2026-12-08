@@ -22,7 +22,7 @@ return new class extends Migration
             $table->string('step', 32);
             $table->json('context')->nullable();
             $table->string('last_message_id', 128)->nullable();
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->unique(['tenant_id', 'phone']);
         });

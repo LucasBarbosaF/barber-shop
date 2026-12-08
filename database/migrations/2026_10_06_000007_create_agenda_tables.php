@@ -30,7 +30,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('weekday');
             $table->time('opens_at');
             $table->time('closes_at');
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'barber_id'])
                 ->references(['tenant_id', 'id'])
@@ -45,10 +45,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->foreignId('barber_id');
-            $table->timestampTz('starts_at');
-            $table->timestampTz('ends_at');
+            $table->dateTimeTz('starts_at');
+            $table->dateTimeTz('ends_at');
             $table->string('reason', 255)->nullable();
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'barber_id'])
                 ->references(['tenant_id', 'id'])
@@ -64,10 +64,10 @@ return new class extends Migration
             $table->foreignId('customer_id');
             $table->foreignId('barber_id');
             $table->foreignId('service_id');
-            $table->timestampTz('starts_at');
-            $table->timestampTz('ends_at');
+            $table->dateTimeTz('starts_at');
+            $table->dateTimeTz('ends_at');
             $table->string('status', 24)->default('confirmed');
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'customer_id'])
                 ->references(['tenant_id', 'id'])
@@ -93,8 +93,8 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('appointment_id');
-            $table->timestampTz('read_at')->nullable();
-            $table->timestamps();
+            $table->dateTimeTz('read_at')->nullable();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'appointment_id'])
                 ->references(['tenant_id', 'id'])

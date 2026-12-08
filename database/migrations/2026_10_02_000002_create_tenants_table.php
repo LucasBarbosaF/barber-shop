@@ -19,8 +19,8 @@ return new class extends Migration
             $table->string('email')->nullable();
             $table->string('phone')->nullable();
             $table->boolean('is_active')->default(true)->index();
-            $table->timestamp('trial_ends_at')->nullable();
-            $table->timestamps();
+            $table->dateTime('trial_ends_at')->nullable();
+            $table->dateTimes();
         });
     }
 

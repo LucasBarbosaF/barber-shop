@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('method', 16);
             $table->string('idempotency_key', 100);
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'attendance_id'])
                 ->references(['tenant_id', 'id'])
@@ -38,8 +38,8 @@ return new class extends Migration
             $table->string('reason', 500);
             $table->string('idempotency_key', 100);
             $table->foreignId('refunded_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestampTz('refunded_at');
-            $table->timestamps();
+            $table->dateTimeTz('refunded_at');
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'payment_id'])
                 ->references(['tenant_id', 'id'])
@@ -60,7 +60,7 @@ return new class extends Migration
             $table->decimal('amount', 10, 2);
             $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('idempotency_key', 100);
-            $table->timestampTz('created_at')->useCurrent();
+            $table->dateTimeTz('created_at')->useCurrent();
 
             $table->foreign(['tenant_id', 'payment_id'])
                 ->references(['tenant_id', 'id'])
@@ -84,11 +84,11 @@ return new class extends Migration
             $table->decimal('closing_amount', 10, 2)->nullable();
             $table->decimal('expected_amount', 10, 2)->nullable();
             $table->decimal('difference_amount', 10, 2)->nullable();
-            $table->timestampTz('opened_at');
-            $table->timestampTz('closed_at')->nullable();
+            $table->dateTimeTz('opened_at');
+            $table->dateTimeTz('closed_at')->nullable();
             $table->foreignId('opened_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('closed_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->unique(['tenant_id', 'id']);
             $table->index(['tenant_id', 'status', 'opened_at']);
@@ -112,7 +112,7 @@ return new class extends Migration
             $table->decimal('amount', 10, 2);
             $table->string('description', 500);
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'cash_register_id'])
                 ->references(['tenant_id', 'id'])

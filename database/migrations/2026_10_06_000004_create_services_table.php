@@ -16,7 +16,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('duration_minutes');
             $table->decimal('price', 10, 2);
             $table->boolean('is_active')->default(true);
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->unique(['tenant_id', 'name']);
             $table->index(['tenant_id', 'is_active']);

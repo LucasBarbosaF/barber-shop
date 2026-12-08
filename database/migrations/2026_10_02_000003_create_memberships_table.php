@@ -17,7 +17,7 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->string('role', 32);
             $table->boolean('is_active')->default(true);
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->unique(['user_id', 'tenant_id']);
             $table->index(['tenant_id', 'role']);

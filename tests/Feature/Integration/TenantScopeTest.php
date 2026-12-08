@@ -35,7 +35,7 @@ beforeEach(function () {
         $table->id();
         $table->foreignId('tenant_id')->constrained('tenants')->cascadeOnDelete();
         $table->string('name');
-        $table->timestamps();
+        $table->dateTimes();
     });
 });
 

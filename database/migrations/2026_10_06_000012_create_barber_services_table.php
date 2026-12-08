@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->foreignId('barber_id');
             $table->foreignId('service_id');
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->primary(['tenant_id', 'barber_id', 'service_id']);
             $table->foreign(['tenant_id', 'barber_id'])

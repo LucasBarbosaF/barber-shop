@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('calculation_type', 16)->default('percentage');
             $table->decimal('percentage', 5, 2)->nullable();
             $table->decimal('fixed_amount', 10, 2)->nullable();
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'barber_id'])
                 ->references(['tenant_id', 'id'])
@@ -50,8 +50,8 @@ return new class extends Migration
             $table->date('period_end');
             $table->string('status', 16)->default('closed');
             $table->foreignId('closed_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestampTz('closed_at');
-            $table->timestamps();
+            $table->dateTimeTz('closed_at');
+            $table->dateTimes();
 
             $table->unique(['tenant_id', 'id']);
             $table->index(['tenant_id', 'period_start', 'period_end']);
@@ -67,8 +67,8 @@ return new class extends Migration
             $table->decimal('amount', 10, 2);
             $table->string('idempotency_key', 100);
             $table->foreignId('paid_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestampTz('paid_at');
-            $table->timestamps();
+            $table->dateTimeTz('paid_at');
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'period_id'])
                 ->references(['tenant_id', 'id'])
@@ -100,7 +100,7 @@ return new class extends Migration
             $table->decimal('percentage_snapshot', 5, 2)->nullable();
             $table->decimal('fixed_amount_snapshot', 10, 2)->nullable();
             $table->decimal('amount', 10, 2);
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'period_id'])
                 ->references(['tenant_id', 'id'])

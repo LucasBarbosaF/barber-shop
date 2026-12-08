@@ -20,7 +20,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('max_sessions_per_week')->default(2);
             $table->decimal('price', 10, 2);
             $table->boolean('is_active')->default(true);
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->unique(['tenant_id', 'id']);
             $table->unique(['tenant_id', 'name']);
@@ -52,17 +52,17 @@ return new class extends Migration
             $table->date('ends_at');
             $table->string('status', 24)->default('pending_payment');
             $table->decimal('paid_amount', 10, 2)->nullable();
-            $table->timestamp('paid_at')->nullable();
+            $table->dateTime('paid_at')->nullable();
             $table->string('paid_method', 32)->nullable();
             $table->string('paid_obs', 255)->nullable();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('activated_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('cash_posted_at')->nullable();
-            $table->timestamp('canceled_at')->nullable();
+            $table->dateTime('cash_posted_at')->nullable();
+            $table->dateTime('canceled_at')->nullable();
             $table->string('cancelation_reason', 255)->nullable();
             $table->string('external_id', 255)->nullable();
             $table->boolean('cancel_future_appointments')->default(false);
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->unique(['tenant_id', 'id']);
             $table->unique(['tenant_id', 'public_id']);

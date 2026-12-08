@@ -15,7 +15,7 @@ return new class extends Migration
             $table->string('phone', 32);
             $table->string('email')->nullable();
             $table->text('notes')->nullable();
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->unique(['tenant_id', 'phone']);
             $table->index(['tenant_id', 'name']);

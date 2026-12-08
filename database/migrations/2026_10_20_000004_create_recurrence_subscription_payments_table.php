@@ -27,12 +27,12 @@ return new class extends Migration
             $table->string('status', 16)->default('pending');
             $table->string('method', 32)->nullable();
             $table->string('obs', 255)->nullable();
-            $table->timestamp('paid_at')->nullable();
-            $table->timestamp('cash_posted_at')->nullable();
+            $table->dateTime('paid_at')->nullable();
+            $table->dateTime('cash_posted_at')->nullable();
             $table->string('gateway', 32)->nullable();
             $table->string('gateway_payment_id', 64)->nullable();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->unique(['tenant_id', 'id']);
             /*

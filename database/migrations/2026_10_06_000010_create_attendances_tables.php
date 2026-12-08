@@ -14,9 +14,9 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->foreignId('appointment_id');
             $table->string('status', 16)->default('open');
-            $table->timestampTz('opened_at');
-            $table->timestampTz('closed_at')->nullable();
-            $table->timestamps();
+            $table->dateTimeTz('opened_at');
+            $table->dateTimeTz('closed_at')->nullable();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'appointment_id'])
                 ->references(['tenant_id', 'id'])
@@ -38,7 +38,7 @@ return new class extends Migration
             $table->decimal('unit_price_snapshot', 10, 2);
             $table->decimal('commission_percentage_snapshot', 5, 2);
             $table->decimal('commission_amount_snapshot', 10, 2);
-            $table->timestamps();
+            $table->dateTimes();
 
             $table->foreign(['tenant_id', 'attendance_id'])
                 ->references(['tenant_id', 'id'])
