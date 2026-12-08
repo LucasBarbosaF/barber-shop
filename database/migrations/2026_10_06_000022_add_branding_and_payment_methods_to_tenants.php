@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -9,20 +10,33 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $default = DB::getDriverName() === 'pgsql'
-            ? DB::raw("'[\"cash\",\"pix\",\"card\"]'::jsonb")
-            : DB::raw("(JSON_ARRAY('cash', 'pix', 'card'))");
-
-        Schema::table('tenants', function (Blueprint $table) use ($default): void {
+        Schema::table('tenants', function (Blueprint $table) {
             $table->string('logo_path')->nullable();
-            $table->json('payment_methods')->default($default);
+
+            // MySQL 5.7 não aceita default JSON por expressão.
+            // O valor será preenchido pela aplicação.
+            $table->json('payment_methods')->nullable();
         });
+
+        // Preenche os registros existentes.
+        DB::table('tenants')
+            ->whereNull('payment_methods')
+            ->update([
+                'payment_methods' => json_encode([
+                    'cash',
+                    'pix',
+                    'card'
+                ])
+            ]);
     }
 
     public function down(): void
     {
-        Schema::table('tenants', function (Blueprint $table): void {
-            $table->dropColumn(['logo_path', 'payment_methods']);
+        Schema::table('tenants', function (Blueprint $table) {
+            $table->dropColumn([
+                'logo_path',
+                'payment_methods'
+            ]);
         });
     }
 };
