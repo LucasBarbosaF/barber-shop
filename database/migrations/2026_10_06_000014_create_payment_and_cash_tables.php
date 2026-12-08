@@ -11,8 +11,11 @@ return new class extends Migration
     public function up(): void
     {
         /*
-         * PAYMENTS
-         */
+        |--------------------------------------------------------------------------
+        | PAYMENTS
+        |--------------------------------------------------------------------------
+        */
+
         Schema::create('payments', function (Blueprint $table) {
             $table->id();
 
@@ -48,9 +51,13 @@ return new class extends Migration
             ]);
         });
 
+
         /*
-         * PAYMENT REFUNDS
-         */
+        |--------------------------------------------------------------------------
+        | PAYMENT REFUNDS
+        |--------------------------------------------------------------------------
+        */
+
         Schema::create('payment_refunds', function (Blueprint $table) {
             $table->id();
 
@@ -88,9 +95,13 @@ return new class extends Migration
             ]);
         });
 
+
         /*
-         * PAYMENT EVENTS
-         */
+        |--------------------------------------------------------------------------
+        | PAYMENT EVENTS
+        |--------------------------------------------------------------------------
+        */
+
         Schema::create('payment_events', function (Blueprint $table) {
             $table->id();
 
@@ -123,7 +134,10 @@ return new class extends Migration
                 ->on('payment_refunds')
                 ->restrictOnDelete();
 
-            $table->unique(['tenant_id', 'idempotency_key']);
+            $table->unique([
+                'tenant_id',
+                'idempotency_key'
+            ]);
 
             $table->index([
                 'tenant_id',
@@ -132,9 +146,13 @@ return new class extends Migration
             ]);
         });
 
+
         /*
-         * CASH REGISTERS
-         */
+        |--------------------------------------------------------------------------
+        | CASH REGISTERS
+        |--------------------------------------------------------------------------
+        */
+
         Schema::create('cash_registers', function (Blueprint $table) {
             $table->id();
 
@@ -162,6 +180,13 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
+            // Coluna auxiliar para MySQL 5.7.
+            // Não é gerada pelo banco.
+            if (DB::getDriverName() === 'mysql') {
+                $table->unsignedBigInteger('open_tenant_id')
+                    ->nullable();
+            }
+
             $table->timestamps();
 
             $table->unique(['tenant_id', 'id']);
@@ -173,38 +198,73 @@ return new class extends Migration
             ]);
         });
 
+
         /*
-         * ONE OPEN CASH REGISTER PER TENANT
-         *
-         * MySQL 5.7 compatible implementation.
-         */
+        |--------------------------------------------------------------------------
+        | ONE OPEN CASH REGISTER PER TENANT
+        |--------------------------------------------------------------------------
+        */
+
         if (DB::getDriverName() === 'pgsql') {
+
             DB::statement("
                 CREATE UNIQUE INDEX cash_registers_one_open_per_tenant
                 ON cash_registers (tenant_id)
                 WHERE status = 'open'
             ");
+
         } elseif (DB::getDriverName() === 'mysql') {
-            DB::statement("
-                ALTER TABLE cash_registers
-                ADD COLUMN open_tenant_id BIGINT UNSIGNED
-                GENERATED ALWAYS AS (
-                    CASE
-                        WHEN status = 'open' THEN tenant_id
-                        ELSE NULL
-                    END
-                ) STORED
+
+            // Remove triggers antigos, caso existam.
+            DB::unprepared("
+                DROP TRIGGER IF EXISTS cash_registers_before_insert
             ");
 
+            DB::unprepared("
+                DROP TRIGGER IF EXISTS cash_registers_before_update
+            ");
+
+            // Preenche automaticamente a coluna auxiliar.
+            DB::unprepared("
+                CREATE TRIGGER cash_registers_before_insert
+                BEFORE INSERT ON cash_registers
+                FOR EACH ROW
+                BEGIN
+                    SET NEW.open_tenant_id = CASE
+                        WHEN NEW.status = 'open'
+                        THEN NEW.tenant_id
+                        ELSE NULL
+                    END;
+                END
+            ");
+
+            DB::unprepared("
+                CREATE TRIGGER cash_registers_before_update
+                BEFORE UPDATE ON cash_registers
+                FOR EACH ROW
+                BEGIN
+                    SET NEW.open_tenant_id = CASE
+                        WHEN NEW.status = 'open'
+                        THEN NEW.tenant_id
+                        ELSE NULL
+                    END;
+                END
+            ");
+
+            // Garante apenas um caixa aberto por empresa.
             DB::statement("
                 CREATE UNIQUE INDEX cash_registers_one_open_per_tenant
                 ON cash_registers (open_tenant_id)
             ");
         }
 
+
         /*
-         * CASH TRANSACTIONS
-         */
+        |--------------------------------------------------------------------------
+        | CASH TRANSACTIONS
+        |--------------------------------------------------------------------------
+        */
+
         Schema::create('cash_transactions', function (Blueprint $table) {
             $table->id();
 
@@ -242,8 +302,15 @@ return new class extends Migration
                 ->on('payment_refunds')
                 ->restrictOnDelete();
 
-            $table->unique(['tenant_id', 'payment_id']);
-            $table->unique(['tenant_id', 'refund_id']);
+            $table->unique([
+                'tenant_id',
+                'payment_id'
+            ]);
+
+            $table->unique([
+                'tenant_id',
+                'refund_id'
+            ]);
 
             $table->index([
                 'tenant_id',
@@ -253,18 +320,32 @@ return new class extends Migration
         });
     }
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | ROLLBACK
+    |--------------------------------------------------------------------------
+    */
+
     public function down(): void
     {
         Schema::dropIfExists('cash_transactions');
 
-        if (DB::getDriverName() === 'pgsql') {
-            DB::statement(
-                'DROP INDEX IF EXISTS cash_registers_one_open_per_tenant'
-            );
-        } elseif (DB::getDriverName() === 'mysql') {
-            DB::statement(
-                'ALTER TABLE cash_registers DROP INDEX cash_registers_one_open_per_tenant'
-            );
+        if (DB::getDriverName() === 'mysql') {
+
+            DB::unprepared("
+                DROP TRIGGER IF EXISTS cash_registers_before_insert
+            ");
+
+            DB::unprepared("
+                DROP TRIGGER IF EXISTS cash_registers_before_update
+            ");
+
+        } elseif (DB::getDriverName() === 'pgsql') {
+
+            DB::statement("
+                DROP INDEX IF EXISTS cash_registers_one_open_per_tenant
+            ");
         }
 
         Schema::dropIfExists('cash_registers');
