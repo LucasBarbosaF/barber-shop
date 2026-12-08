@@ -96,7 +96,11 @@ return new class extends Migration
         DB::statement("ALTER TABLE cash_registers ADD CONSTRAINT cash_registers_status_check CHECK (status IN ('open', 'closed'))");
         DB::statement('ALTER TABLE cash_registers ADD CONSTRAINT cash_registers_amount_check CHECK (opening_amount >= 0 AND (closing_amount IS NULL OR closing_amount >= 0) AND (expected_amount IS NULL OR expected_amount >= 0))');
         DB::statement('ALTER TABLE cash_registers ADD CONSTRAINT cash_registers_close_state_check CHECK ((status = \'open\' AND closed_at IS NULL AND closing_amount IS NULL) OR (status = \'closed\' AND closed_at IS NOT NULL AND closing_amount IS NOT NULL AND expected_amount IS NOT NULL AND difference_amount IS NOT NULL))');
-        DB::statement("CREATE UNIQUE INDEX cash_registers_one_open_per_tenant ON cash_registers (tenant_id) WHERE status = 'open'");
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("CREATE UNIQUE INDEX cash_registers_one_open_per_tenant ON cash_registers (tenant_id) WHERE status = 'open'");
+        } else {
+            DB::statement("CREATE UNIQUE INDEX cash_registers_one_open_per_tenant ON cash_registers ((CASE WHEN status = 'open' THEN tenant_id ELSE NULL END))");
+        }
 
         Schema::create('cash_transactions', function (Blueprint $table) {
             $table->id();
@@ -134,7 +138,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('cash_transactions');
-        DB::statement('DROP INDEX IF EXISTS cash_registers_one_open_per_tenant');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('DROP INDEX IF EXISTS cash_registers_one_open_per_tenant');
+        } else {
+            DB::statement('DROP INDEX cash_registers_one_open_per_tenant ON cash_registers');
+        }
         Schema::dropIfExists('cash_registers');
         Schema::dropIfExists('payment_events');
         Schema::dropIfExists('payment_refunds');

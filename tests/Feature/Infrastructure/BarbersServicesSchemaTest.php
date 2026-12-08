@@ -5,6 +5,12 @@ use App\Models\Service;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
+beforeEach(function (): void {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Schema verificado via catálogos do PostgreSQL; pendente de adaptação para MySQL.');
+    }
+});
+
 describe('schema de barbers e services', function () {
     it('aplica tenant, foreign keys, indexes e unicidade por tenant', function () {
         foreach ([

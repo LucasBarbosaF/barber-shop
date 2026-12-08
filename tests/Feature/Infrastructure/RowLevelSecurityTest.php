@@ -7,6 +7,12 @@ use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
+beforeEach(function () {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Row Level Security só existe no PostgreSQL.');
+    }
+});
+
 /*
  * A segunda camada do isolamento entre barbearias, provada pelo efeito.
  *

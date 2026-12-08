@@ -14,6 +14,10 @@ return new class extends Migration
 
     public function up(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         $table = self::TABLE;
 
         DB::statement("ALTER TABLE {$table} ENABLE ROW LEVEL SECURITY");
@@ -46,6 +50,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         $table = self::TABLE;
 
         DB::statement("DROP POLICY IF EXISTS {$table}_delete ON {$table}");

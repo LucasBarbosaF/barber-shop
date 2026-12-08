@@ -100,8 +100,8 @@ return new class extends Migration
                 ->references(['tenant_id', 'id'])
                 ->on('appointments')
                 ->cascadeOnDelete();
-            $table->unique(['tenant_id', 'user_id', 'appointment_id']);
-            $table->index(['tenant_id', 'user_id', 'read_at', 'created_at']);
+            $table->unique(['tenant_id', 'user_id', 'appointment_id'], 'appointment_notifications_tenant_user_appt_unique');
+            $table->index(['tenant_id', 'user_id', 'read_at', 'created_at'], 'appointment_notifications_tenant_user_read_index');
         });
     }
 

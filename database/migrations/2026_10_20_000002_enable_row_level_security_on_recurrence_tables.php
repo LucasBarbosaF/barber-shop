@@ -7,6 +7,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         foreach (['recurrence_plans', 'recurrence_subscriptions'] as $table) {
             DB::statement("ALTER TABLE {$table} ENABLE ROW LEVEL SECURITY");
             DB::statement("ALTER TABLE {$table} FORCE ROW LEVEL SECURITY");
@@ -39,6 +43,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         foreach (['recurrence_subscriptions', 'recurrence_plans'] as $table) {
             DB::statement("DROP POLICY IF EXISTS {$table}_delete ON {$table}");
             DB::statement("DROP POLICY IF EXISTS {$table}_update ON {$table}");

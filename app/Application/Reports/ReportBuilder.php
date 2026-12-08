@@ -37,13 +37,13 @@ final class ReportBuilder
             ->select('method')
             ->selectRaw('COUNT(*) AS quantity, SUM(amount) AS amount')
             ->where('tenant_id', $tenantId)
-            ->whereBetween(DB::raw('created_at::date'), [$from, $to])
+            ->whereBetween(DB::raw('DATE(created_at)'), [$from, $to])
             ->groupBy('method')
             ->orderBy('method')
             ->get();
         $refunds = DB::table('payment_refunds')
             ->where('tenant_id', $tenantId)
-            ->whereBetween(DB::raw('refunded_at::date'), [$from, $to])
+            ->whereBetween(DB::raw('DATE(refunded_at)'), [$from, $to])
             ->sum('amount');
 
         $grossMinor = 0;
@@ -85,7 +85,7 @@ final class ReportBuilder
             $join->on('appointments.customer_id', '=', 'customers.id')
                 ->where('appointments.tenant_id', $tenantId)
                 ->where('appointments.status', 'completed')
-                ->whereBetween(DB::raw('appointments.starts_at::date'), [$from, $to]);
+                ->whereBetween(DB::raw('DATE(appointments.starts_at)'), [$from, $to]);
         };
         $customerRows = DB::table('customers')
             ->leftJoin('appointments', $appointmentsJoin)
@@ -99,7 +99,7 @@ final class ReportBuilder
             ->get();
         $newCustomers = DB::table('customers')
             ->where('tenant_id', $tenantId)
-            ->whereBetween(DB::raw('created_at::date'), [$from, $to])
+            ->whereBetween(DB::raw('DATE(created_at)'), [$from, $to])
             ->count();
         $visitCount = $customerRows->sum(fn (object $customer): int => (int) $customer->visits);
 
@@ -135,7 +135,7 @@ final class ReportBuilder
                 $join->on('attendances.appointment_id', '=', 'appointments.id')
                     ->where('attendances.tenant_id', $tenantId)
                     ->where('attendances.status', 'closed')
-                    ->whereBetween(DB::raw('attendances.closed_at::date'), [$from, $to]);
+                    ->whereBetween(DB::raw('DATE(attendances.closed_at)'), [$from, $to]);
             })
             ->join('attendance_items', function ($join) use ($tenantId): void {
                 $join->on('attendance_items.attendance_id', '=', 'attendances.id')

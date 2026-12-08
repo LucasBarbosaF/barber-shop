@@ -16,9 +16,9 @@ final class EloquentSubscriptionRepository implements RecurrenceSubscriptionRepo
             ->when($filters['search'] ?? null, function ($query, $search): void {
                 $query->where(function ($nested) use ($search): void {
                     $nested->whereHas('customer', fn ($customer) => $customer
-                        ->where('name', 'ilike', "%{$search}%")
+                        ->where('name', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%"))
-                        ->orWhere('plan_name', 'ilike', "%{$search}%");
+                        ->orWhere('plan_name', 'like', "%{$search}%");
                 });
             })
             ->orderByDesc('created_at')

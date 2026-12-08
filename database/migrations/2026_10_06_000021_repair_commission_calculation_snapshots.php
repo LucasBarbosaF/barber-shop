@@ -38,13 +38,25 @@ return new class extends Migration
             }
 
             if ($updates !== []) {
-                DB::statement('
-                    UPDATE commissions AS commission
-                    SET '.implode(', ', $updates).'
-                    FROM attendance_items AS item
-                    WHERE item.tenant_id = commission.tenant_id
-                      AND item.id = commission.attendance_item_id
-                ');
+                $setClause = implode(', ', $updates);
+
+                if (DB::getDriverName() === 'pgsql') {
+                    DB::statement('
+                        UPDATE commissions AS commission
+                        SET '.$setClause.'
+                        FROM attendance_items AS item
+                        WHERE item.tenant_id = commission.tenant_id
+                          AND item.id = commission.attendance_item_id
+                    ');
+                } else {
+                    DB::statement('
+                        UPDATE commissions AS commission
+                        INNER JOIN attendance_items AS item
+                            ON item.tenant_id = commission.tenant_id
+                           AND item.id = commission.attendance_item_id
+                        SET '.$setClause.'
+                    ');
+                }
             }
         }
 
@@ -86,10 +98,9 @@ return new class extends Migration
             );
         }
 
-        DB::statement('ALTER TABLE commissions DROP CONSTRAINT IF EXISTS commissions_snapshot_check');
+        $this->dropCheck('commissions', 'commissions_snapshot_check');
         DB::statement("ALTER TABLE commissions ADD CONSTRAINT commissions_snapshot_check CHECK ((calculation_type_snapshot = 'percentage' AND percentage_snapshot BETWEEN 0 AND 100 AND fixed_amount_snapshot IS NULL) OR (calculation_type_snapshot = 'fixed_amount' AND percentage_snapshot IS NULL AND fixed_amount_snapshot > 0))");
-        DB::statement("ALTER TABLE commissions ALTER COLUMN calculation_type_snapshot SET DEFAULT 'percentage'");
-        DB::statement('ALTER TABLE commissions ALTER COLUMN calculation_type_snapshot SET NOT NULL');
+        $this->setNotNullWithDefault('commissions', 'calculation_type_snapshot', 'VARCHAR(16)', 'percentage');
     }
 
     public function down(): void
@@ -97,5 +108,37 @@ return new class extends Migration
         throw new RuntimeException(
             'The commission snapshot repair cannot be safely reversed because it may have backfilled historical commission data.'
         );
+    }
+
+    private function setNotNullWithDefault(string $table, string $column, string $definition, string $default): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("ALTER TABLE {$table} ALTER COLUMN {$column} SET DEFAULT '{$default}'");
+            DB::statement("ALTER TABLE {$table} ALTER COLUMN {$column} SET NOT NULL");
+
+            return;
+        }
+
+        DB::statement("ALTER TABLE {$table} MODIFY {$column} {$definition} NOT NULL DEFAULT '{$default}'");
+    }
+
+    private function dropCheck(string $table, string $constraint): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("ALTER TABLE {$table} DROP CONSTRAINT IF EXISTS {$constraint}");
+
+            return;
+        }
+
+        $exists = DB::table('information_schema.table_constraints')
+            ->where('constraint_schema', DB::getDatabaseName())
+            ->where('table_name', $table)
+            ->where('constraint_name', $constraint)
+            ->where('constraint_type', 'CHECK')
+            ->exists();
+
+        if ($exists) {
+            DB::statement("ALTER TABLE {$table} DROP CHECK {$constraint}");
+        }
     }
 };

@@ -59,6 +59,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         /*
          * `app` é um schema só para as funções de RLS. Deixá-las em `public`
          * misturaria o nome delas com o das tabelas e abriria espaço para
@@ -162,6 +166,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         DB::statement('DROP POLICY IF EXISTS memberships_delete ON memberships');
         DB::statement('DROP POLICY IF EXISTS memberships_update ON memberships');
         DB::statement('DROP POLICY IF EXISTS memberships_insert ON memberships');

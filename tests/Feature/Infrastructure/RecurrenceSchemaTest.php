@@ -11,6 +11,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
+beforeEach(function (): void {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Schema verificado via catálogos do PostgreSQL; pendente de adaptação para MySQL.');
+    }
+});
+
 /*
  * Schema das tabelas de recorrência: colunas, FKs compostas (tenant_id, x_id),
  * constraints CHECK, RLS forçado com uma policy por operação e isolamento
@@ -109,8 +115,8 @@ describe('schema de recurrence_plans e recurrence_subscriptions', function () {
     it('mantem RLS ativo e forcado com uma policy por operação nas duas tabelas', function () {
         foreach (['recurrence_plans', 'recurrence_subscriptions'] as $table) {
             $state = DB::selectOne(
-                "SELECT relrowsecurity, relforcerowsecurity
-                 FROM pg_class WHERE relname = ?",
+                'SELECT relrowsecurity, relforcerowsecurity
+                 FROM pg_class WHERE relname = ?',
                 [$table]
             );
 

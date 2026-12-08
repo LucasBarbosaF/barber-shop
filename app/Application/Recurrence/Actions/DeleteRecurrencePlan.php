@@ -28,7 +28,10 @@ final class DeleteRecurrencePlan extends Action
         try {
             DB::transaction(fn () => $this->plans->delete($input['plan']));
         } catch (QueryException $exception) {
-            if (($exception->errorInfo[0] ?? null) === '23503') {
+            $sqlState = $exception->errorInfo[0] ?? null;
+            $driverCode = $exception->errorInfo[1] ?? null;
+
+            if ($sqlState === '23503' || ($sqlState === '23000' && $driverCode === 1451)) {
                 throw ValidationException::withMessages([
                     'plan' => 'Este plano possui assinaturas e não pode ser excluído. Inative-o em vez de excluir.',
                 ]);

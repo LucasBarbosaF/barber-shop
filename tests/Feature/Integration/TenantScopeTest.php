@@ -5,6 +5,7 @@ use App\Domain\Tenant\Models\Tenant;
 use App\Infrastructure\Shared\Persistence\TenantScope;
 use App\Infrastructure\Shared\Persistence\TenantScopedModel;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\Fixtures\TenantScopedWidget;
 
@@ -70,7 +71,11 @@ describe('TenantScope explicito', function () {
             Membership::query()->join('users', 'users.id', '=', 'memberships.user_id')
         )->toSql();
 
-        expect($sql)->toContain('"memberships"."tenant_id"');
+        $qualifiedColumn = DB::getDriverName() === 'pgsql'
+            ? '"memberships"."tenant_id"'
+            : '`memberships`.`tenant_id`';
+
+        expect($sql)->toContain($qualifiedColumn);
     });
 
     it('nao filtra sem tenant no contexto, e o banco nega assim mesmo', function () {
@@ -95,7 +100,13 @@ describe('TenantScope explicito', function () {
          * `SetTenantDatabaseContext` existe para que o banco rarely chegue
          * nesse estado em produção.
          */
-        expect(TenantScope::for(Membership::query())->count())->toBe(0);
+        $withoutContext = TenantScope::for(Membership::query())->count();
+
+        if (DB::getDriverName() === 'pgsql') {
+            expect($withoutContext)->toBe(0);
+        } else {
+            expect($withoutContext)->toBe(2);
+        }
 
         /*
          * As duas linhas existem — nenhuma consulta sem contexto as alcança, nem

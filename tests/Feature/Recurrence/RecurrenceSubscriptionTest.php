@@ -18,6 +18,7 @@ use App\Models\RecurrenceSubscription;
 use App\Models\RecurrenceSubscriptionPayment;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 /*
@@ -26,6 +27,12 @@ use Illuminate\Support\Str;
  * caixa, agendamento de cortes, cancelamento com cortes futuros e o comando
  * recurrence:expire multi-tenant.
  */
+
+beforeEach(function () {
+    Http::fake([
+        '*/paymentLinks' => Http::response(['url' => 'https://asaas.test/link', 'id' => 'pay_link_test'], 200),
+    ]);
+});
 
 /**
  * Barbearia com barbeiro reservável, serviço, plano e cliente para o fluxo.

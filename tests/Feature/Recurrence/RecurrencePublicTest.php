@@ -16,12 +16,19 @@ use App\Models\RecurrenceSubscription;
 use App\Models\RecurrenceSubscriptionPayment;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Http;
 
 /*
  * Site público de recorrência: catálogo de planos, assinatura com corte de
  * abertura, portal "minha recorrência" pelo public_id e agendamento dos
  * próximos cortes. Sem login de cliente no MVP — o uuid público é a chave.
  */
+
+beforeEach(function () {
+    Http::fake([
+        '*/paymentLinks' => Http::response(['url' => 'https://asaas.test/link', 'id' => 'pay_link_test'], 200),
+    ]);
+});
 
 /**
  * @return array{barber: Barber, service: Service, plan: RecurrencePlan, tomorrow: CarbonImmutable}

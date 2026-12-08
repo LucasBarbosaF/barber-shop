@@ -89,13 +89,29 @@
                 </li>
 
                 <li class="nav-item">
-                    @can('commissions.view')
+                    @canany(['cash.view', 'commissions.view'])
                     <a href="#" class="nav-link" aria-expanded="false" aria-controls="menu-financeiro">
                         <i class="nav-icon fas fa-money-bill-wave" aria-hidden="true"></i>
                         <p>Financeiro<i class="nav-arrow fas fa-angle-right" aria-hidden="true"></i></p>
                     </a>
-                    @endcan
+                    @endcanany
                     <ul class="nav nav-treeview" id="menu-financeiro">
+                        @can('cash.view')
+                            <li class="nav-item">
+                                <a href="{{ route('app.cash.index') }}"
+                                   class="nav-link @if (request()->routeIs('app.cash.*')) active @endif">
+                                    <i class="nav-icon fas fa-cash-register" aria-hidden="true"></i>
+                                    <p>Caixa</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{{ route('app.payments.index') }}"
+                                   class="nav-link @if (request()->routeIs('app.payments.*')) active @endif">
+                                    <i class="nav-icon fas fa-receipt" aria-hidden="true"></i>
+                                    <p>Pagamentos</p>
+                                </a>
+                            </li>
+                        @endcan
                         @can('commissions.view')
                             <li class="nav-item">
                                 <a href="{{ route('app.commissions.index') }}"

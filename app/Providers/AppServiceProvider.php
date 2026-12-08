@@ -9,6 +9,7 @@ use App\Application\Recurrence\Contracts\RecurrencePlanRepository;
 use App\Application\Recurrence\Contracts\RecurrenceSubscriptionRepository;
 use App\Application\Services\Contracts\ServiceRepository;
 use App\Application\Shared\Tenancy\TenantContext;
+use App\Domain\Tenant\Models\Membership;
 use App\Domain\Tenant\Models\Tenant;
 use App\Http\Responses\LoginResponse;
 use App\Infrastructure\Barbers\Persistence\EloquentBarberRepository;
@@ -16,12 +17,14 @@ use App\Infrastructure\Customers\Persistence\EloquentCustomerRepository;
 use App\Infrastructure\Recurrence\Persistence\EloquentRecurrencePlanRepository;
 use App\Infrastructure\Recurrence\Persistence\EloquentSubscriptionRepository;
 use App\Infrastructure\Services\Persistence\EloquentServiceRepository;
+use App\Infrastructure\Shared\Persistence\TenantScope;
 use App\Infrastructure\Shared\Tenancy\SessionTenantContext;
 use App\Infrastructure\WhatsApp\MetaCloudApiGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -51,6 +54,22 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        /*
+         * `Membership` vive em `App\Domain` e não pode estender `TenantScopedModel`
+         * (a regra do `BoundariesTest` proíbe `App\Domain` de depender de
+         * `App\Infrastructure`). No PostgreSQL quem escondia o vínculo de outra
+         * barbearia era o RLS; no MySQL não há RLS, então o route model binding
+         * precisa aplicar o mesmo filtro explicitamente.
+         *
+         * `ResolveTenant` roda antes de `SubstituteBindings` (ver `bootstrap/app.php`),
+         * então o `TenantContext` já está preenchido quando este bind consulta o
+         * banco. `firstOrFail()` preserva o contrato: id de outra barbearia
+         * responde 404, igual a um id inexistente.
+         */
+        Route::bind('membership', function (string $value): Membership {
+            return TenantScope::for(Membership::query())->whereKey($value)->firstOrFail();
+        });
+
         if (env('APP_ENV', 'local') === 'production'
         || env('APP_ENV', 'local') === 'develop') {
             URL::forceScheme('https');

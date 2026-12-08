@@ -29,10 +29,11 @@ class SetWhatsAppWebhookTenant
     public function handle(Request $request, Closure $next): Response
     {
         $phoneNumberId = $request->json('entry.0.changes.0.value.metadata.phone_number_id');
+        $jsonPath = DB::getDriverName() === 'pgsql' ? 'phone_number_id' : '$.phone_number_id';
 
         $tenant = Tenant::query()
             ->whereNotNull('whatsapp_settings')
-            ->whereRaw("whatsapp_settings->>'phone_number_id' = ?", [(string) $phoneNumberId])
+            ->whereRaw("whatsapp_settings->>'{$jsonPath}' = ?", [(string) $phoneNumberId])
             ->where('is_active', true)
             ->firstOrFail();
 
@@ -42,10 +43,12 @@ class SetWhatsAppWebhookTenant
 
         try {
             return DB::transaction(function () use ($request, $next, $tenant): Response {
-                DB::selectOne('SELECT set_config(?, ?, true)', [
-                    'app.current_tenant',
-                    (string) $tenant->getKey(),
-                ]);
+                if (DB::getDriverName() === 'pgsql') {
+                    DB::selectOne('SELECT set_config(?, ?, true)', [
+                        'app.current_tenant',
+                        (string) $tenant->getKey(),
+                    ]);
+                }
 
                 $request->attributes->set('whatsapp_tenant', $tenant);
 

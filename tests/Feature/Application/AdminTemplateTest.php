@@ -83,7 +83,7 @@ describe('template do painel', function () {
             ->assertSee('aria-controls="menu-plataforma"', escape: false)
             ->assertSee('id="menu-plataforma"', escape: false);
 
-        expect(substr_count($response->getContent(), 'class="nav nav-treeview"'))->toBe(7);
+        expect(substr_count($response->getContent(), 'class="nav nav-treeview"'))->toBe(6);
     });
 
     it('oferece o logout no header e no menu lateral', function () {

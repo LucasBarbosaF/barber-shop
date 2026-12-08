@@ -2,15 +2,20 @@
 
 namespace App\Application\Payments;
 
-use Illuminate\Support\Facades\DB;
+use App\Application\Shared\DatabaseLock;
+use App\Application\Shared\Tenancy\TenantContext;
 
 final class IdempotencyKeyLock
 {
-    public static function acquire(string $operation, string $key): void
+    public static function acquire(string $operation, string $key): string
     {
-        DB::selectOne(
-            "SELECT pg_advisory_xact_lock(hashtextextended(app.current_tenant_id()::text || ':' || ? || ':' || ?, 0))",
-            [$operation, $key],
-        );
+        $tenantId = app(TenantContext::class)->id() ?? '0';
+
+        return DatabaseLock::acquire('idempotency:'.$tenantId.':'.$operation.':'.$key);
+    }
+
+    public static function release(string $lockKey): void
+    {
+        DatabaseLock::release($lockKey);
     }
 }

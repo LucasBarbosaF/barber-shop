@@ -18,7 +18,7 @@ return new class extends Migration
          * no token global de `services.whatsapp.access_token`.
          */
         Schema::table('tenants', function (Blueprint $table): void {
-            $table->jsonb('whatsapp_settings')->nullable();
+            $table->json('whatsapp_settings')->nullable();
         });
     }
 

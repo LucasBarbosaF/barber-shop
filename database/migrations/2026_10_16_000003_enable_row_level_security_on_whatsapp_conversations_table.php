@@ -7,6 +7,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         DB::statement('ALTER TABLE whatsapp_conversations ENABLE ROW LEVEL SECURITY');
         DB::statement('ALTER TABLE whatsapp_conversations FORCE ROW LEVEL SECURITY');
 
@@ -37,6 +41,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         DB::statement('DROP POLICY IF EXISTS whatsapp_conversations_delete ON whatsapp_conversations');
         DB::statement('DROP POLICY IF EXISTS whatsapp_conversations_update ON whatsapp_conversations');
         DB::statement('DROP POLICY IF EXISTS whatsapp_conversations_insert ON whatsapp_conversations');

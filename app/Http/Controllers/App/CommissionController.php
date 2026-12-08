@@ -76,8 +76,8 @@ class CommissionController extends Controller
             ->groupBy('period_id');
 
         $summary = (clone $commissionsQuery)
-            ->selectRaw('COUNT(*) AS count, COALESCE(SUM(amount), 0.00)::numeric(12, 2) AS total')
-            ->selectRaw('COALESCE(SUM(CASE WHEN commission_payment_id IS NULL AND amount > 0 THEN amount ELSE 0 END), 0.00)::numeric(12, 2) AS pending')
+            ->selectRaw('COUNT(*) AS count, CAST(COALESCE(SUM(amount), 0.00) AS DECIMAL(12, 2)) AS total')
+            ->selectRaw('CAST(COALESCE(SUM(CASE WHEN commission_payment_id IS NULL AND amount > 0 THEN amount ELSE 0 END), 0.00) AS DECIMAL(12, 2)) AS pending')
             ->first();
 
         return view('app.commissions.index', [

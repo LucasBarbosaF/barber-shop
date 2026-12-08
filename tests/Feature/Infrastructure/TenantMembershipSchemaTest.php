@@ -54,6 +54,10 @@ describe('constraints de membership', function () {
     });
 
     it('aceita o mesmo usuario em varias barbearias', function () {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Isolamento por RLS é exclusivo do PostgreSQL.');
+        }
+
         [$tenantA] = tenantWithUser();
         [$tenantB] = tenantWithUser();
         $user = User::factory()->create();
@@ -73,6 +77,10 @@ describe('constraints de membership', function () {
     });
 
     it('a role pertence ao vinculo, e cada barbearia so enxerga a sua', function () {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Isolamento por RLS é exclusivo do PostgreSQL.');
+        }
+
         [$tenantA] = tenantWithUser();
         [$tenantB] = tenantWithUser();
         $user = User::factory()->create();
@@ -147,6 +155,10 @@ describe('cascade', function () {
     });
 
     it('o cascade de FK ignora o rls, e isso esta medido', function () {
+        if (DB::getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Isolamento por RLS é exclusivo do PostgreSQL.');
+        }
+
         /*
          * Achado da Sprint 5, medido em PostgreSQL 16: um trigger de integridade
          * referencial roda com os privilégios do dono da tabela e **não** obedece

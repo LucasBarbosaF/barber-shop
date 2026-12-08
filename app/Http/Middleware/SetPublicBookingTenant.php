@@ -24,10 +24,12 @@ class SetPublicBookingTenant
 
         try {
             return DB::transaction(function () use ($request, $next, $tenant): Response {
-                DB::selectOne('SELECT set_config(?, ?, true)', [
-                    'app.current_tenant',
-                    (string) $tenant->getKey(),
-                ]);
+                if (DB::getDriverName() === 'pgsql') {
+                    DB::selectOne('SELECT set_config(?, ?, true)', [
+                        'app.current_tenant',
+                        (string) $tenant->getKey(),
+                    ]);
+                }
 
                 $request->attributes->set('public_booking_tenant', $tenant);
 

@@ -54,7 +54,7 @@ describe('relatórios', function () {
             'commission_percentage_snapshot' => '25.00',
             'commission_amount_snapshot' => '20.00',
         ]);
-        Payment::query()->create([
+        Payment::query()->forceCreate([
             'attendance_id' => $attendance->getKey(),
             'amount' => '80.00',
             'method' => 'pix',

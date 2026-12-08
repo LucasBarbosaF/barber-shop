@@ -2,6 +2,12 @@
 
 use Illuminate\Support\Facades\DB;
 
+beforeEach(function (): void {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Schema verificado via catálogos do PostgreSQL; pendente de adaptação para MySQL.');
+    }
+});
+
 it('applies tenant foreign keys, idempotency constraints and RLS to payments and cash', function (): void {
     foreach (['payments', 'payment_refunds', 'payment_events', 'cash_registers', 'cash_transactions'] as $table) {
         $rls = DB::selectOne('SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = ?', [$table]);

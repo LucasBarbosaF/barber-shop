@@ -119,10 +119,10 @@ class AgendaController extends Controller
                 $search = trim($filters['search']);
                 $searchDigits = preg_replace('/\D+/', '', $search);
                 $query->whereHas('customer', function ($customerQuery) use ($search, $searchDigits): void {
-                    $customerQuery->where('name', 'ilike', "%{$search}%")
+                    $customerQuery->where('name', 'like', "%{$search}%")
                         ->when(
                             $searchDigits !== '',
-                            fn ($customerQuery) => $customerQuery->orWhere('phone', 'ilike', "%{$searchDigits}%"),
+                            fn ($customerQuery) => $customerQuery->orWhere('phone', 'like', "%{$searchDigits}%"),
                         );
                 });
             })

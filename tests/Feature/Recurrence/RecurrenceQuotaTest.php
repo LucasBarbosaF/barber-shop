@@ -17,6 +17,7 @@ use App\Models\RecurrenceSubscription;
 use App\Models\RecurrenceSubscriptionPayment;
 use App\Models\Service;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -25,6 +26,12 @@ use Illuminate\Validation\ValidationException;
  * total (duração × mensal). Contagem = agendamentos vinculados com status
  * != canceled; no_show consome, cancelar devolve.
  */
+
+beforeEach(function () {
+    Http::fake([
+        '*/paymentLinks' => Http::response(['url' => 'https://asaas.test/link', 'id' => 'pay_link_test'], 200),
+    ]);
+});
 
 /**
  * @return array{barber: Barber, service: Service, plan: RecurrencePlan, customer: Customer}

@@ -35,8 +35,13 @@ return new class extends Migration
             $table->index(['tenant_id', 'barber_id', 'service_id']);
         });
         DB::statement("ALTER TABLE commission_rules ADD CONSTRAINT commission_rules_value_check CHECK ((calculation_type = 'percentage' AND percentage IS NOT NULL AND percentage BETWEEN 0 AND 100 AND fixed_amount IS NULL) OR (calculation_type = 'fixed_amount' AND percentage IS NULL AND fixed_amount IS NOT NULL AND fixed_amount > 0))");
-        DB::statement('CREATE UNIQUE INDEX commission_rules_one_default_per_barber ON commission_rules (tenant_id, barber_id) WHERE service_id IS NULL');
-        DB::statement('CREATE UNIQUE INDEX commission_rules_one_service_rule_per_barber ON commission_rules (tenant_id, barber_id, service_id) WHERE service_id IS NOT NULL');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('CREATE UNIQUE INDEX commission_rules_one_default_per_barber ON commission_rules (tenant_id, barber_id) WHERE service_id IS NULL');
+            DB::statement('CREATE UNIQUE INDEX commission_rules_one_service_rule_per_barber ON commission_rules (tenant_id, barber_id, service_id) WHERE service_id IS NOT NULL');
+        } else {
+            DB::statement('CREATE UNIQUE INDEX commission_rules_one_default_per_barber ON commission_rules (tenant_id, barber_id, (CASE WHEN service_id IS NULL THEN 1 ELSE NULL END))');
+            DB::statement('CREATE UNIQUE INDEX commission_rules_one_service_rule_per_barber ON commission_rules (tenant_id, barber_id, service_id)');
+        }
 
         Schema::create('commission_periods', function (Blueprint $table) {
             $table->id();
@@ -113,13 +118,13 @@ return new class extends Migration
                 ->references(['tenant_id', 'id'])
                 ->on('services')
                 ->restrictOnDelete();
-            $table->foreign(['tenant_id', 'period_id', 'barber_id', 'commission_payment_id'])
+            $table->foreign(['tenant_id', 'period_id', 'barber_id', 'commission_payment_id'], 'commissions_commission_payment_foreign')
                 ->references(['tenant_id', 'period_id', 'barber_id', 'id'])
                 ->on('commission_payments')
                 ->restrictOnDelete();
             $table->unique(['tenant_id', 'id']);
             $table->unique(['tenant_id', 'attendance_item_id']);
-            $table->index(['tenant_id', 'period_id', 'barber_id', 'commission_payment_id']);
+            $table->index(['tenant_id', 'period_id', 'barber_id', 'commission_payment_id'], 'commissions_period_barber_payment_index');
         });
         DB::statement("ALTER TABLE commissions ADD CONSTRAINT commissions_snapshot_check CHECK ((calculation_type_snapshot = 'percentage' AND percentage_snapshot BETWEEN 0 AND 100 AND fixed_amount_snapshot IS NULL) OR (calculation_type_snapshot = 'fixed_amount' AND percentage_snapshot IS NULL AND fixed_amount_snapshot > 0))");
         DB::statement('ALTER TABLE commissions ADD CONSTRAINT commissions_amount_check CHECK (amount >= 0)');

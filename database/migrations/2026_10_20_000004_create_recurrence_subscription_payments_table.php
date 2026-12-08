@@ -54,7 +54,11 @@ return new class extends Migration
         });
         DB::statement('ALTER TABLE recurrence_subscription_payments ADD CONSTRAINT recurrence_subscription_payments_amount_check CHECK (amount >= 0)');
         DB::statement("ALTER TABLE recurrence_subscription_payments ADD CONSTRAINT recurrence_subscription_payments_status_check CHECK (status IN ('pending', 'paid', 'failed', 'canceled'))");
-        DB::statement('ALTER TABLE recurrence_subscription_payments ADD CONSTRAINT recurrence_subscription_payments_period_month_check CHECK (period_month = date_trunc(\'month\', period_month)::date)');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE recurrence_subscription_payments ADD CONSTRAINT recurrence_subscription_payments_period_month_check CHECK (period_month = date_trunc(\'month\', period_month)::date)');
+        } else {
+            DB::statement('ALTER TABLE recurrence_subscription_payments ADD CONSTRAINT recurrence_subscription_payments_period_month_check CHECK (DAYOFMONTH(period_month) = 1)');
+        }
 
         /*
          * Backfill das assinaturas já pagas: cria a mensalidade do mês 1 a
@@ -66,30 +70,44 @@ return new class extends Migration
          * que `app.current_tenant_id()` lê. `tenants` não tem RLS e serve de
          * lista. A tabela nova ainda está sem policies nesta migration.
          */
-        DB::transaction(function (): void {
-            foreach (DB::table('tenants')->orderBy('id')->pluck('id') as $tenantId) {
-                DB::select("SELECT set_config('app.current_tenant', ?, true)", [(string) $tenantId]);
+        if (DB::getDriverName() === 'pgsql') {
+            DB::transaction(function (): void {
+                foreach (DB::table('tenants')->orderBy('id')->pluck('id') as $tenantId) {
+                    DB::select("SELECT set_config('app.current_tenant', ?, true)", [(string) $tenantId]);
 
-                DB::insert(
-                    <<<'SQL'
-                        INSERT INTO recurrence_subscription_payments
-                            (tenant_id, recurrence_subscription_id, period_month, amount, status,
-                             method, obs, paid_at, cash_posted_at, created_by, created_at, updated_at)
-                        SELECT s.tenant_id, s.id, date_trunc('month', s.starts_at)::date, s.paid_amount, 'paid',
-                               s.paid_method, s.paid_obs, s.paid_at, s.cash_posted_at, s.activated_by, now(), now()
-                        FROM recurrence_subscriptions s
-                        WHERE s.tenant_id = ?
-                          AND s.paid_at IS NOT NULL
-                          AND NOT EXISTS (
-                              SELECT 1 FROM recurrence_subscription_payments p
-                              WHERE p.tenant_id = s.tenant_id
-                                AND p.recurrence_subscription_id = s.id
-                          )
-                        SQL,
-                    [$tenantId],
-                );
-            }
-        });
+                    DB::insert(
+                        <<<'SQL'
+                            INSERT INTO recurrence_subscription_payments
+                                (tenant_id, recurrence_subscription_id, period_month, amount, status,
+                                 method, obs, paid_at, cash_posted_at, created_by, created_at, updated_at)
+                            SELECT s.tenant_id, s.id, date_trunc('month', s.starts_at)::date, s.paid_amount, 'paid',
+                                   s.paid_method, s.paid_obs, s.paid_at, s.cash_posted_at, s.activated_by, now(), now()
+                            FROM recurrence_subscriptions s
+                            WHERE s.tenant_id = ?
+                              AND s.paid_at IS NOT NULL
+                              AND NOT EXISTS (
+                                  SELECT 1 FROM recurrence_subscription_payments p
+                                  WHERE p.tenant_id = s.tenant_id
+                                    AND p.recurrence_subscription_id = s.id
+                              )
+                            SQL,
+                        [$tenantId],
+                    );
+                }
+            });
+        } else {
+            DB::insert(
+                <<<'SQL'
+                    INSERT INTO recurrence_subscription_payments
+                        (tenant_id, recurrence_subscription_id, period_month, amount, status,
+                         method, obs, paid_at, cash_posted_at, created_by, created_at, updated_at)
+                    SELECT s.tenant_id, s.id, DATE_FORMAT(s.starts_at, '%Y-%m-01'), s.paid_amount, 'paid',
+                           s.paid_method, s.paid_obs, s.paid_at, s.cash_posted_at, s.activated_by, NOW(), NOW()
+                    FROM recurrence_subscriptions s
+                    WHERE s.paid_at IS NOT NULL
+                SQL,
+            );
+        }
     }
 
     public function down(): void

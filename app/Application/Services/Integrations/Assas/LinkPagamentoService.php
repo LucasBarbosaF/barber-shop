@@ -2,7 +2,6 @@
 
 namespace App\Application\Services\Integrations\Assas;
 
-use App\Models\Customer;
 use App\Models\RecurrencePlan;
 use App\Models\RecurrenceSubscription;
 use Carbon\Carbon;
@@ -19,7 +18,7 @@ class LinkPagamentoService
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
             'User-Agent' => 'Barbear Shop',
-        ])->post(env('ASAAS_BASE_URL') . '/paymentLinks', [
+        ])->post(env('ASAAS_BASE_URL').'/paymentLinks', [
             'name' => $plan->name,
             'endDate' => $subscription->ends_at->format('Y-m-d'),
             'value' => $plan->price,
@@ -28,9 +27,8 @@ class LinkPagamentoService
             'subscriptionCycle' => 'MONTHLY',
             'externalReference' => (string) $subscription->id,
             'isAddressRequired' => false,
-            'dueDateLimitDays' => 0
+            'dueDateLimitDays' => 0,
         ]);
-
 
         if ($response->failed()) {
             throw new \Exception('Erro ao gerar link de pagamento: ');
@@ -54,21 +52,23 @@ class LinkPagamentoService
         // Dados do pagamento
         $payment = $data['payment'] ?? [];
 
-        if (!$event || empty($payment)) {
+        if (! $event || empty($payment)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Payload inválido'
+                'message' => 'Payload inválido',
             ], 400);
         }
 
         switch ($event) {
             case 'PAYMENT_CONFIRMED':
             case 'PAYMENT_RECEIVED':
-                DB::statement(
-                    "SELECT set_config('app.current_tenant', ?, false)",
-                    [(string) 2]
-                );
-                
+                if (DB::getDriverName() === 'pgsql') {
+                    DB::statement(
+                        "SELECT set_config('app.current_tenant', ?, false)",
+                        [(string) 2]
+                    );
+                }
+
                 $subscription = RecurrenceSubscription::where('id', $payment['externalReference'])->firstOrFail();
                 $subscription->status = 'active';
                 $subscription->paid_amount = $payment['value'];
@@ -89,46 +89,46 @@ class LinkPagamentoService
                     'status' => 'paid',
                     'method' => $payment['billingType'],
                     'paid_at' => now(),
-                    'cash_posted_at' => now()
+                    'cash_posted_at' => now(),
                 ]);
 
                 LinkPagamentoService::inativarLinkPagamento($payment['paymentLink']);
                 LinkPagamentoService::atualizarSubscription($payment['subscription'], $subscription);
-                
+
                 break;
             default:
                 return response()->json([
                     'success' => true,
                     'message' => 'Evento recebido, sem tratamento',
-                    'event' => $event
+                    'event' => $event,
                 ]);
         }
     }
 
-    private static function atualizarSubscription(String $subscriptionId, RecurrenceSubscription $subscription): void
+    private static function atualizarSubscription(string $subscriptionId, RecurrenceSubscription $subscription): void
     {
         $response = Http::withHeaders([
             'access_token' => env('ASAAS_API_KEY'),
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
             'User-Agent' => 'Barbear Shop',
-        ])->put(env('ASAAS_BASE_URL') . "/subscriptions/{$subscriptionId}", [
+        ])->put(env('ASAAS_BASE_URL')."/subscriptions/{$subscriptionId}", [
             'endDate' => $subscription->ends_at->format('Y-m-d'),
         ]);
 
-        if( $response->failed()) {
+        if ($response->failed()) {
             throw new \Exception('Erro ao atualizar a assinatura: ');
         }
     }
 
-    private static function inativarLinkPagamento(String $externalId): void
+    private static function inativarLinkPagamento(string $externalId): void
     {
         $response = Http::withHeaders([
             'access_token' => env('ASAAS_API_KEY'),
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
             'User-Agent' => 'Barbear Shop',
-        ])->put(env('ASAAS_BASE_URL') . "/paymentLinks/{$externalId}", [
+        ])->put(env('ASAAS_BASE_URL')."/paymentLinks/{$externalId}", [
             'active' => false,
         ]);
 

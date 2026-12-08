@@ -20,7 +20,7 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->string('phone', 32);
             $table->string('step', 32);
-            $table->jsonb('context')->nullable();
+            $table->json('context')->nullable();
             $table->string('last_message_id', 128)->nullable();
             $table->timestamps();
 

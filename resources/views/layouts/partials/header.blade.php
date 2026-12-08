@@ -20,6 +20,15 @@
 
         <ul class="navbar-nav ms-auto">
             @auth
+                @can('attendance.manage')
+                    <li class="nav-item d-none d-md-block">
+                        <a href="{{ route('app.agenda.index') }}" class="nav-link"
+                           aria-label="Atendimento - abrir agenda">
+                            <i class="fas fa-scissors me-1" aria-hidden="true"></i>
+                            <span class="d-none d-lg-inline">Atendimento</span>
+                        </a>
+                    </li>
+                @endcan
                 @can('schedule.view')
                     <li class="nav-item dropdown" data-appointment-notifications
                         data-url="{{ route('app.appointment-notifications.index') }}"

@@ -7,6 +7,12 @@ use App\Models\CommissionRule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+beforeEach(function (): void {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Schema verificado via catálogos do PostgreSQL; pendente de adaptação para MySQL.');
+    }
+});
+
 it('applies tenant constraints and forced row-level security to commission tables', function (): void {
     foreach (['commission_rules', 'commission_periods', 'commission_payments', 'commissions'] as $table) {
         $rls = DB::selectOne('SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE relname = ?', [$table]);

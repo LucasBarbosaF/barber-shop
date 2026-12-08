@@ -37,20 +37,51 @@ return new class extends Migration
             WHERE period.status IS NULL
         ");
 
-        DB::statement('ALTER TABLE commission_periods DROP CONSTRAINT IF EXISTS commission_periods_status_check');
+        $this->dropCheck('commission_periods', 'commission_periods_status_check');
         DB::statement("ALTER TABLE commission_periods ADD CONSTRAINT commission_periods_status_check CHECK (status IN ('closed', 'paid'))");
-        DB::statement("ALTER TABLE commission_periods ALTER COLUMN status SET DEFAULT 'closed'");
-        DB::statement('ALTER TABLE commission_periods ALTER COLUMN status SET NOT NULL');
+        $this->setNotNullWithDefault('commission_periods', 'status', 'VARCHAR(16)', 'closed');
     }
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE commission_periods DROP CONSTRAINT IF EXISTS commission_periods_status_check');
+        $this->dropCheck('commission_periods', 'commission_periods_status_check');
 
         if (Schema::hasColumn('commission_periods', 'status')) {
             Schema::table('commission_periods', function (Blueprint $table): void {
                 $table->dropColumn('status');
             });
+        }
+    }
+
+    private function setNotNullWithDefault(string $table, string $column, string $definition, string $default): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("ALTER TABLE {$table} ALTER COLUMN {$column} SET DEFAULT '{$default}'");
+            DB::statement("ALTER TABLE {$table} ALTER COLUMN {$column} SET NOT NULL");
+
+            return;
+        }
+
+        DB::statement("ALTER TABLE {$table} MODIFY {$column} {$definition} NOT NULL DEFAULT '{$default}'");
+    }
+
+    private function dropCheck(string $table, string $constraint): void
+    {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement("ALTER TABLE {$table} DROP CONSTRAINT IF EXISTS {$constraint}");
+
+            return;
+        }
+
+        $exists = DB::table('information_schema.table_constraints')
+            ->where('constraint_schema', DB::getDatabaseName())
+            ->where('table_name', $table)
+            ->where('constraint_name', $constraint)
+            ->where('constraint_type', 'CHECK')
+            ->exists();
+
+        if ($exists) {
+            DB::statement("ALTER TABLE {$table} DROP CHECK {$constraint}");
         }
     }
 };

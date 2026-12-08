@@ -14,8 +14,8 @@ final class EloquentRecurrencePlanRepository implements RecurrencePlanRepository
             ->with('service:id,name')
             ->when($filters['search'] ?? null, function ($query, $search): void {
                 $query->where(function ($nested) use ($search): void {
-                    $nested->where('name', 'ilike', "%{$search}%")
-                        ->orWhereHas('service', fn ($service) => $service->where('name', 'ilike', "%{$search}%"));
+                    $nested->where('name', 'like', "%{$search}%")
+                        ->orWhereHas('service', fn ($service) => $service->where('name', 'like', "%{$search}%"));
                 });
             })
             ->when(array_key_exists('is_active', $filters), fn ($query) => $query->where('is_active', $filters['is_active']))

@@ -9,10 +9,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('tenants', function (Blueprint $table): void {
+        $default = DB::getDriverName() === 'pgsql'
+            ? DB::raw("'[\"cash\",\"pix\",\"card\"]'::jsonb")
+            : DB::raw("(JSON_ARRAY('cash', 'pix', 'card'))");
+
+        Schema::table('tenants', function (Blueprint $table) use ($default): void {
             $table->string('logo_path')->nullable();
-            $table->jsonb('payment_methods')
-                ->default(DB::raw("'[\"cash\",\"pix\",\"card\"]'::jsonb"));
+            $table->json('payment_methods')->default($default);
         });
     }
 

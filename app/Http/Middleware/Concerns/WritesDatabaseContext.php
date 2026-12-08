@@ -36,6 +36,10 @@ trait WritesDatabaseContext
      */
     private function setLocal(string $name, int|string|null $value): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         DB::selectOne('SELECT set_config(?, ?, true)', [
             $name,
             $value === null ? '' : (string) $value,

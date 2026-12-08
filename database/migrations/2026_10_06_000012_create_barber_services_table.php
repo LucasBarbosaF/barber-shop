@@ -27,19 +27,32 @@ return new class extends Migration
             $table->index(['tenant_id', 'service_id']);
         });
 
-        DB::transaction(function (): void {
-            foreach (DB::table('tenants')->pluck('id') as $tenantId) {
-                DB::select('SELECT set_config(?, ?, true)', ['app.current_tenant', (string) $tenantId]);
-                DB::insert(<<<'SQL'
-                    INSERT INTO barber_services (tenant_id, barber_id, service_id, created_at, updated_at)
-                    SELECT barbers.tenant_id, barbers.id, services.id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-                    FROM barbers
-                    INNER JOIN services ON services.tenant_id = barbers.tenant_id
-                    WHERE barbers.tenant_id = ? AND services.tenant_id = ?
-                    ON CONFLICT (tenant_id, barber_id, service_id) DO NOTHING
-                SQL, [$tenantId, $tenantId]);
-            }
-        });
+        if (DB::getDriverName() === 'pgsql') {
+            DB::transaction(function (): void {
+                foreach (DB::table('tenants')->pluck('id') as $tenantId) {
+                    DB::select('SELECT set_config(?, ?, true)', ['app.current_tenant', (string) $tenantId]);
+                    DB::insert(<<<'SQL'
+                        INSERT INTO barber_services (tenant_id, barber_id, service_id, created_at, updated_at)
+                        SELECT barbers.tenant_id, barbers.id, services.id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+                        FROM barbers
+                        INNER JOIN services ON services.tenant_id = barbers.tenant_id
+                        WHERE barbers.tenant_id = ? AND services.tenant_id = ?
+                        ON CONFLICT (tenant_id, barber_id, service_id) DO NOTHING
+                    SQL, [$tenantId, $tenantId]);
+                }
+            });
+        } else {
+            DB::insert(<<<'SQL'
+                INSERT IGNORE INTO barber_services (tenant_id, barber_id, service_id, created_at, updated_at)
+                SELECT barbers.tenant_id, barbers.id, services.id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+                FROM barbers
+                INNER JOIN services ON services.tenant_id = barbers.tenant_id
+            SQL);
+        }
+
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
 
         DB::statement('ALTER TABLE barber_services ENABLE ROW LEVEL SECURITY');
         DB::statement('ALTER TABLE barber_services FORCE ROW LEVEL SECURITY');
@@ -58,12 +71,15 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['SELECT', 'INSERT', 'UPDATE', 'DELETE'] as $operation) {
-            DB::statement('DROP POLICY IF EXISTS barber_services_'.strtolower($operation).' ON barber_services');
+        if (DB::getDriverName() === 'pgsql') {
+            foreach (['SELECT', 'INSERT', 'UPDATE', 'DELETE'] as $operation) {
+                DB::statement('DROP POLICY IF EXISTS barber_services_'.strtolower($operation).' ON barber_services');
+            }
+
+            DB::statement('ALTER TABLE barber_services NO FORCE ROW LEVEL SECURITY');
+            DB::statement('ALTER TABLE barber_services DISABLE ROW LEVEL SECURITY');
         }
 
-        DB::statement('ALTER TABLE barber_services NO FORCE ROW LEVEL SECURITY');
-        DB::statement('ALTER TABLE barber_services DISABLE ROW LEVEL SECURITY');
         Schema::dropIfExists('barber_services');
     }
 };
