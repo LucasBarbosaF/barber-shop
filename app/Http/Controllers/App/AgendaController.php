@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\App;
 
+use App\Application\Agenda\Actions\ListAvailableSlots;
 use App\Application\Agenda\Actions\SaveAppointment;
 use App\Application\Agenda\Actions\UpdateAppointmentStatus;
 use App\Application\Shared\Tenancy\TenantContext;
@@ -15,6 +16,7 @@ use App\Models\BlockedPeriod;
 use App\Models\Service;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -328,6 +330,41 @@ class AgendaController extends Controller
                 'date' => $result['appointment']->starts_at->toDateString(),
             ]))
             ->with('status', 'Agendamento atualizado.');
+    }
+
+    /**
+     * Horários livres do barbeiro para o formulário da agenda.
+     *
+     * Usa a mesma regra do agendamento público (`ListAvailableSlots`), para que
+     * a recepção só escolha entre horários realmente disponíveis. Ao remarcar,
+     * o próprio agendamento é ignorado no cálculo para o horário atual
+     * continuar aparecendo.
+     */
+    public function availability(Request $request, ListAvailableSlots $listAvailableSlots): JsonResponse
+    {
+        $this->authorize('schedule.manage');
+
+        $attributes = $request->validate([
+            'barber_id' => ['required', 'integer', 'min:1'],
+            'service_id' => ['required', 'integer', 'min:1'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'exclude_appointment_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        try {
+            $result = $listAvailableSlots->execute([
+                'barber_id' => (int) $attributes['barber_id'],
+                'service_id' => (int) $attributes['service_id'],
+                'date' => $attributes['date'],
+                'exclude_appointment_id' => isset($attributes['exclude_appointment_id'])
+                    ? (int) $attributes['exclude_appointment_id']
+                    : null,
+            ]);
+        } catch (ModelNotFoundException) {
+            return response()->json(['data' => []]);
+        }
+
+        return response()->json(['data' => $result['slots']]);
     }
 
     /**

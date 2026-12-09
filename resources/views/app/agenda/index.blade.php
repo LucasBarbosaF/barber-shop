@@ -38,6 +38,7 @@
          data-tenant="{{ $tenant->id }}"
          data-selected-barber="{{ $selectedBarber }}"
          data-store-url="{{ route('app.agenda.appointments.store') }}"
+         data-availability-url="{{ route('app.agenda.availability') }}"
          data-can-manage="{{ $canManageSchedule ? '1' : '0' }}">
 
         <header class="agenda-topbar">
@@ -452,8 +453,16 @@
 
                         <div class="agenda-field">
                             <label for="agenda_time">Horário</label>
-                            <input id="agenda_time" type="time" name="time" data-agenda-form-time
-                                   value="{{ old('time', '09:00') }}" required>
+                            <select id="agenda_time" name="time" data-agenda-form-time
+                                    data-placeholder="Selecione um horário" required>
+                                <option value="">Selecione barbeiro, serviço e data</option>
+                                @if (old('time'))
+                                    <option value="{{ old('time') }}" selected>{{ old('time') }}</option>
+                                @endif
+                            </select>
+                            <p class="agenda-field-hint" data-agenda-form-time-hint>
+                                Selecione barbeiro, serviço e data para ver os horários.
+                            </p>
                         </div>
 
                         <div class="agenda-field agenda-field-wide">

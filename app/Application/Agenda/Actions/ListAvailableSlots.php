@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 final class ListAvailableSlots extends Action
 {
     /**
-     * @param  array{barber_id: int, service_id: int, date: string}  $input
+     * @param  array{barber_id: int, service_id: int, date: string, exclude_appointment_id?: int|null}  $input
      * @return array{slots: array<int, string>}
      */
     protected function handle(array $input): array
@@ -56,6 +56,10 @@ final class ListAvailableSlots extends Action
         $appointmentPeriods = Appointment::query()
             ->where('barber_id', $barber->getKey())
             ->whereIn('status', AppointmentStatus::blockingValues())
+            ->when(
+                ! empty($input['exclude_appointment_id']),
+                fn ($query) => $query->whereKeyNot($input['exclude_appointment_id']),
+            )
             ->where('starts_at', '<', $closesAt)
             ->where('ends_at', '>', $opensAt)
             ->get(['starts_at', 'ends_at'])

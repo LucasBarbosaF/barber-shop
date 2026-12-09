@@ -99,6 +99,8 @@ Route::middleware(['auth', 'password.set'])->group(function (): void {
         });
 
         Route::middleware(['tenant.selected', 'permission:schedule.manage'])->group(function (): void {
+            Route::get('/app/agenda/horarios', [AgendaController::class, 'availability'])
+                ->name('app.agenda.availability');
             Route::post('/app/agendamentos', [AgendaController::class, 'store'])
                 ->name('app.agenda.appointments.store');
             Route::put('/app/agendamentos/{appointment}', [AgendaController::class, 'update'])

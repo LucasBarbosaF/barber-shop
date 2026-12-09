@@ -234,6 +234,11 @@ const initAgenda = (root) => {
     const phoneInput = root.querySelector('[data-agenda-form-phone]');
     const preview = root.querySelector('[data-agenda-form-preview]');
     const submitLabel = root.querySelector('[data-agenda-form-submit] span');
+    const availabilityUrl = root.dataset.availabilityUrl;
+    const timeHint = root.querySelector('[data-agenda-form-time-hint]');
+
+    let currentEditSlot = null;
+    let availabilityRequest = null;
 
     const closeModal = () => {
         if (modal) {
@@ -293,6 +298,116 @@ const initAgenda = (root) => {
         updatePreview();
     };
 
+    const setTimeHint = (message, isError = false) => {
+        if (!timeHint) {
+            return;
+        }
+
+        timeHint.textContent = message;
+        timeHint.hidden = message === '';
+        timeHint.classList.toggle('is-error', isError);
+    };
+
+    const renderTimeOptions = (slots, desired = '') => {
+        if (!timeInput) {
+            return;
+        }
+
+        clear(timeInput);
+
+        const placeholder = element('option', '', timeInput.dataset.placeholder ?? 'Selecione um horário');
+        placeholder.value = '';
+        timeInput.appendChild(placeholder);
+
+        slots.forEach((slot) => {
+            const option = element('option', '', slot);
+            option.value = slot;
+            timeInput.appendChild(option);
+        });
+
+        if (desired && !slots.includes(desired)) {
+            const option = element('option', '', `${desired} (atual)`);
+            option.value = desired;
+            timeInput.appendChild(option);
+        }
+
+        timeInput.value = desired && [...timeInput.options].some((option) => option.value === desired)
+            ? desired
+            : '';
+    };
+
+    /*
+     * Consulta os horários livres usando a mesma regra do link externo, para a
+     * recepção não conseguir marcar em cima de outro atendimento ou de uma
+     * indisponibilidade. Ao remarcar, o próprio agendamento é excluído do
+     * cálculo para o horário atual continuar disponível na lista.
+     */
+    const loadAvailability = async () => {
+        if (!timeInput) {
+            return;
+        }
+
+        const barberId = String(barberSelect?.value ?? '');
+        const serviceId = String(serviceSelect?.value ?? '');
+        const date = dateInput?.value ?? '';
+
+        if (!barberId || !serviceId || !date) {
+            renderTimeOptions([], '');
+            timeInput.disabled = true;
+            setTimeHint('Selecione barbeiro, serviço e data para ver os horários.');
+            updatePreview();
+            return;
+        }
+
+        const matchesEdit = currentEditSlot
+            && currentEditSlot.barberId === barberId
+            && currentEditSlot.serviceId === serviceId
+            && currentEditSlot.date === date;
+        const desired = matchesEdit ? currentEditSlot.time : '';
+
+        availabilityRequest?.abort();
+        availabilityRequest = new AbortController();
+
+        timeInput.disabled = true;
+        setTimeHint('Buscando horários disponíveis…');
+
+        const query = new URLSearchParams({ barber_id: barberId, service_id: serviceId, date });
+
+        if (currentEditSlot?.appointmentId) {
+            query.set('exclude_appointment_id', currentEditSlot.appointmentId);
+        }
+
+        try {
+            const response = await fetch(`${availabilityUrl}?${query.toString()}`, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+                signal: availabilityRequest.signal,
+            });
+
+            if (!response.ok) {
+                throw new Error(`Falha ao consultar horários (${response.status}).`);
+            }
+
+            const payload = await response.json();
+            const slots = Array.isArray(payload.data) ? payload.data : [];
+
+            renderTimeOptions(slots, desired);
+            timeInput.disabled = false;
+            setTimeHint(slots.length ? '' : 'Nenhum horário disponível para esta data.');
+            updatePreview();
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                return;
+            }
+
+            renderTimeOptions([], desired);
+            timeInput.disabled = false;
+            setTimeHint('Não foi possível carregar os horários. Tente novamente.', true);
+            updatePreview();
+            console.error(error);
+        }
+    };
+
     const openForm = (event = null, barberId = '') => {
         if (!modal || !form) {
             return;
@@ -311,9 +426,15 @@ const initAgenda = (root) => {
             filterServices();
             serviceSelect.value = String(event.serviceId ?? '');
             dateInput.value = event.date ?? root.dataset.date;
-            timeInput.value = event.timeValue ?? '09:00';
             nameInput.value = event.customerName ?? event.title ?? '';
             phoneInput.value = event.customerPhone ?? '';
+            currentEditSlot = {
+                appointmentId: String(event.appointmentId ?? ''),
+                barberId: String(event.barberId ?? ''),
+                serviceId: String(event.serviceId ?? ''),
+                date: dateInput.value,
+                time: event.timeValue ?? '',
+            };
         } else {
             modalTitle.textContent = 'Novo agendamento';
             submitLabel.textContent = 'Salvar agendamento';
@@ -328,12 +449,12 @@ const initAgenda = (root) => {
             filterServices();
             serviceSelect.value = '';
             dateInput.value = root.dataset.date;
-            timeInput.value = '09:00';
             nameInput.value = '';
             phoneInput.value = '';
+            currentEditSlot = null;
         }
 
-        updatePreview();
+        loadAvailability();
         modal.hidden = false;
 
         requestAnimationFrame(() => {
@@ -344,12 +465,20 @@ const initAgenda = (root) => {
     barberSelect?.addEventListener('change', () => {
         filterServices();
         serviceSelect.value = '';
-        updatePreview();
+        loadAvailability();
     });
-    serviceSelect?.addEventListener('change', updatePreview);
-    timeInput?.addEventListener('input', updatePreview);
+    serviceSelect?.addEventListener('change', loadAvailability);
+    dateInput?.addEventListener('change', loadAvailability);
+    timeInput?.addEventListener('change', updatePreview);
 
-    form?.addEventListener('submit', () => {
+    form?.addEventListener('submit', (event) => {
+        if (!timeInput?.value) {
+            event.preventDefault();
+            setTimeHint('Selecione um horário disponível antes de salvar.', true);
+            timeInput?.focus();
+            return;
+        }
+
         const submit = root.querySelector('[data-agenda-form-submit]');
 
         if (submit) {
@@ -497,8 +626,21 @@ const initAgenda = (root) => {
 
     if (modal?.dataset.openModal === '1') {
         modal.hidden = false;
+
+        const editingId = String(appointmentIdInput?.value ?? '');
+
+        if (editingId) {
+            currentEditSlot = {
+                appointmentId: editingId,
+                barberId: String(barberSelect?.value ?? ''),
+                serviceId: String(serviceSelect?.value ?? ''),
+                date: dateInput?.value ?? '',
+                time: timeInput?.value ?? '',
+            };
+        }
+
         filterServices();
-        updatePreview();
+        loadAvailability();
     }
 
     limitBarberLists();

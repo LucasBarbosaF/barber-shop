@@ -1014,6 +1014,16 @@
     padding: 0.5rem 0.7rem;
 }
 
+.agenda-field-hint {
+    margin: 0;
+    color: var(--ag-muted);
+    font-size: 0.72rem;
+}
+
+.agenda-field-hint.is-error {
+    color: #fca5a5;
+}
+
 .agenda-form-preview {
     display: flex;
     align-items: center;
