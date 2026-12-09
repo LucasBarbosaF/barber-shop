@@ -23,7 +23,7 @@
 
         @include('layouts.partials.sidebar')
 
-        <main class="app-main">
+        <main class="app-main" style="background-color: #070d18">
             <div class="app-content">
                 <div class="container-fluid">
                     @if (session('status'))

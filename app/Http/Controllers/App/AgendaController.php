@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\App;
 
+use App\Application\Agenda\Actions\SaveAppointment;
 use App\Application\Agenda\Actions\UpdateAppointmentStatus;
 use App\Application\Shared\Tenancy\TenantContext;
 use App\Domain\Agenda\Enums\AppointmentStatus;
@@ -27,11 +28,11 @@ use Illuminate\View\View;
 class AgendaController extends Controller
 {
     /**
-     * As quatro visões da tela. `list` é a tabela por período (comportamento
-     * original); as demais são o calendário e carregam uma faixa de datas
-     * calculada a partir da data âncora, nunca dos parâmetros start/end.
+     * As visões da tela. `day` é a grade por horário (uma coluna por barbeiro
+     * selecionado no painel lateral), `week` é a semana por dia e `list` é a
+     * tabela por período — que também serve de fallback sem JavaScript.
      */
-    private const VIEWS = ['day', 'week', 'month', 'list'];
+    private const VIEWS = ['day', 'week', 'list'];
 
     public function __construct(private readonly TenantContext $tenantContext) {}
 
@@ -76,10 +77,6 @@ class AgendaController extends Controller
             'week' => [
                 $anchor->copy()->startOfWeek()->toDateString(),
                 $anchor->copy()->endOfWeek()->toDateString(),
-            ],
-            'month' => [
-                $anchor->copy()->startOfMonth()->startOfWeek()->toDateString(),
-                $anchor->copy()->endOfMonth()->endOfWeek()->toDateString(),
             ],
             default => [$requestedStart, $requestedEnd],
         };
@@ -134,10 +131,17 @@ class AgendaController extends Controller
                 ->toDateString(),
         );
 
+        $activeBarbers = $isBarber
+            ? collect()
+            : Barber::query()->where('is_active', true)->with('services')->orderBy('name')->get();
+
         $barbers = match (true) {
-            $ownBarber !== null => collect([$ownBarber]),
+            $ownBarber !== null => collect([$ownBarber->loadMissing('services')]),
             $isBarber => collect(),
-            default => Barber::query()->where('is_active', true)->orderBy('name')->get(),
+            filled($filters['barber_id'] ?? null) => $activeBarbers
+                ->where('id', (int) $filters['barber_id'])
+                ->values(),
+            default => $activeBarbers,
         };
         $services = Service::query()->orderBy('name')->get();
         $blockedPeriods = BlockedPeriod::query()
@@ -148,6 +152,38 @@ class AgendaController extends Controller
             ->orderBy('starts_at')
             ->get();
         $tenant = Tenant::query()->findOrFail($this->tenantContext->id());
+
+        /*
+         * Resumo dos barbeiros para os cabeçalhos da lista: quantos
+         * atendimentos no período e se estão ocupados agora (o ponto de
+         * disponibilidade).
+         */
+        $now = now($timezone);
+        $busyBarberIds = $appointments
+            ->filter(fn (Appointment $appointment): bool => in_array($appointment->status->value, ['arrived', 'in_service'], true)
+                || ($appointment->starts_at <= $now
+                    && $appointment->ends_at > $now
+                    && in_array($appointment->status->value, AppointmentStatus::blockingValues(), true)))
+            ->pluck('barber_id')
+            ->unique()
+            ->all();
+        $barberStats = $barbers->mapWithKeys(fn (Barber $barber): array => [
+            $barber->id => [
+                'count' => $appointments->where('barber_id', $barber->id)->count(),
+                'busy' => in_array($barber->id, $busyBarberIds, true),
+            ],
+        ]);
+        $barberServices = $barbers->mapWithKeys(fn (Barber $barber): array => [
+            (string) $barber->id => $barber->services->pluck('id')->map(fn ($id): string => (string) $id)->values()->all(),
+        ]);
+        $appointmentsByBarber = $appointments->groupBy('barber_id');
+        $servicesPayload = $services->map(fn (Service $service): array => [
+            'id' => $service->id,
+            'name' => $service->name,
+            'duration' => $service->duration_minutes,
+            'price' => (string) $service->price,
+            'active' => $service->is_active,
+        ])->values();
 
         $filterQuery = array_filter([
             'barber_id' => $filters['barber_id'] ?? null,
@@ -161,16 +197,21 @@ class AgendaController extends Controller
         return view('app.agenda.index', [
             'appointments' => $appointments,
             'appointmentGroups' => $appointmentGroups,
+            'appointmentsByBarber' => $appointmentsByBarber,
             'barbers' => $barbers,
+            'barberStats' => $barberStats,
+            'barberServices' => $barberServices,
             'blockedPeriods' => $blockedPeriods,
             'date' => $date,
             'endDate' => $endDate,
             'events' => $events,
+            'filterBarbers' => $activeBarbers,
             'filterQuery' => $filterQuery,
             'isBarber' => $isBarber,
             'ownBarber' => $ownBarber,
             'nav' => $this->buildNavigation($view, $date, $endDate, $anchor, $filterQuery, $timezone),
             'services' => $services,
+            'servicesPayload' => $servicesPayload,
             'statusOptions' => $statusOptions,
             'tenant' => $tenant,
             'title' => $this->buildTitle($view, $date, $endDate),
@@ -248,6 +289,71 @@ class AgendaController extends Controller
             ->with('status', 'Indisponibilidade removida.');
     }
 
+    public function store(Request $request, SaveAppointment $saveAppointment): RedirectResponse
+    {
+        $this->authorize('schedule.manage');
+
+        $attributes = $this->validateAppointmentPayload($request);
+        $barber = Barber::query()->findOrFail($attributes['barber_id']);
+        $this->authorizeBarberOwnership($request, $barber);
+        $result = $saveAppointment->execute($attributes);
+
+        return redirect()
+            ->back(fallback: route('app.agenda.index', [
+                'view' => 'day',
+                'date' => $result['appointment']->starts_at->toDateString(),
+            ]))
+            ->with('status', 'Agendamento criado.');
+    }
+
+    public function update(
+        Request $request,
+        Appointment $appointment,
+        SaveAppointment $saveAppointment,
+    ): RedirectResponse {
+        $this->authorize('schedule.manage');
+        $this->authorizeBarberOwnsAppointment($request, $appointment);
+
+        $attributes = $this->validateAppointmentPayload($request);
+        $barber = Barber::query()->findOrFail($attributes['barber_id']);
+        $this->authorizeBarberOwnership($request, $barber);
+        $result = $saveAppointment->execute([
+            'appointment' => $appointment,
+            ...$attributes,
+        ]);
+
+        return redirect()
+            ->back(fallback: route('app.agenda.index', [
+                'view' => 'day',
+                'date' => $result['appointment']->starts_at->toDateString(),
+            ]))
+            ->with('status', 'Agendamento atualizado.');
+    }
+
+    /**
+     * @return array{barber_id: int, service_id: int, customer_name: string, customer_phone: string, date: string, time: string}
+     */
+    private function validateAppointmentPayload(Request $request): array
+    {
+        $attributes = $request->validate([
+            'barber_id' => ['required', 'integer', Rule::exists('barbers', 'id')],
+            'service_id' => ['required', 'integer', Rule::exists('services', 'id')],
+            'customer_name' => ['required', 'string', 'max:150'],
+            'customer_phone' => ['required', 'string', 'max:20'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'time' => ['required', 'date_format:H:i'],
+        ]);
+
+        return [
+            'barber_id' => (int) $attributes['barber_id'],
+            'service_id' => (int) $attributes['service_id'],
+            'customer_name' => trim($attributes['customer_name']),
+            'customer_phone' => $attributes['customer_phone'],
+            'date' => $attributes['date'],
+            'time' => $attributes['time'],
+        ];
+    }
+
     /**
      * Muda o status de um agendamento pela agenda. O menu só oferece os alvos
      * da matriz do enum; o que não está nela (em atendimento e concluído)
@@ -299,7 +405,7 @@ class AgendaController extends Controller
             return 'list';
         }
 
-        return $request->filled('date') ? 'day' : 'month';
+        return 'day';
     }
 
     /**
@@ -333,7 +439,6 @@ class AgendaController extends Controller
         [$previous, $next] = match ($view) {
             'day' => [$start->copy()->subDay(), $start->copy()->addDay()],
             'week' => [$start->copy()->subWeek(), $start->copy()->addWeek()],
-            'month' => [$start->copy()->subMonth(), $start->copy()->addMonth()],
             default => [$start->copy()->subDays($spanDays), $start->copy()->addDays($spanDays)],
         };
 
@@ -355,7 +460,6 @@ class AgendaController extends Controller
             'views' => [
                 'day' => route('app.agenda.index', [...$filterQuery, 'view' => 'day', 'date' => $anchor->toDateString()]),
                 'week' => route('app.agenda.index', [...$filterQuery, 'view' => 'week', 'date' => $anchor->toDateString()]),
-                'month' => route('app.agenda.index', [...$filterQuery, 'view' => 'month', 'date' => $anchor->toDateString()]),
                 'list' => route('app.agenda.index', [
                     ...$filterQuery,
                     'start_date' => $date,
@@ -378,7 +482,6 @@ class AgendaController extends Controller
             'week' => $start->isSameMonth($end)
                 ? $start->format('d').'–'.$end->locale('pt_BR')->translatedFormat('d \d\e F \d\e Y')
                 : $start->locale('pt_BR')->translatedFormat('d \d\e F').' – '.$end->locale('pt_BR')->translatedFormat('d \d\e F \d\e Y'),
-            'month' => $start->locale('pt_BR')->translatedFormat('F \d\e Y'),
             default => $start->format('d/m/Y').' a '.$end->format('d/m/Y'),
         };
     }
@@ -432,6 +535,15 @@ class AgendaController extends Controller
             $events[] = [
                 'id' => 'appointment-'.$appointment->id,
                 'kind' => 'appointment',
+                'appointmentId' => $appointment->id,
+                'barberId' => $appointment->barber_id,
+                'serviceId' => $appointment->service_id,
+                'servicePrice' => (string) $appointment->service->price,
+                'durationMinutes' => $appointment->service->duration_minutes,
+                'date' => $startsAt->format('Y-m-d'),
+                'timeValue' => $startsAt->format('H:i'),
+                'customerName' => $appointment->customer->name,
+                'customerPhone' => $appointment->customer->phone,
                 'start' => $startsAt->format('Y-m-d\TH:i:s'),
                 'end' => $endsAt->format('Y-m-d\TH:i:s'),
                 'time' => $this->formatRange($startsAt, $endsAt),
@@ -441,6 +553,10 @@ class AgendaController extends Controller
                 'barber' => $appointment->barber->name,
                 'status' => $status,
                 'statusLabel' => $statusOptions[$status],
+                'canEdit' => $canManageSchedule
+                    && $appointment->attendance === null
+                    && in_array($status, ['pending', 'confirmed', 'arrived'], true),
+                'updateUrl' => route('app.agenda.appointments.update', $appointment),
                 'actions' => $actions,
                 'statusUrl' => route('app.agenda.appointments.status', $appointment),
                 'statusTargets' => $canManageSchedule
@@ -462,6 +578,7 @@ class AgendaController extends Controller
             $events[] = [
                 'id' => 'blocked-'.$period->id,
                 'kind' => 'blocked',
+                'barberId' => $period->barber_id,
                 'start' => $startsAt->format('Y-m-d\TH:i:s'),
                 'end' => $endsAt->format('Y-m-d\TH:i:s'),
                 'time' => $this->formatRange($startsAt, $endsAt),

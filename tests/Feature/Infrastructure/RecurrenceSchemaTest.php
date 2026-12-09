@@ -148,18 +148,35 @@ describe('schema de recurrence_plans e recurrence_subscriptions', function () {
             'duration_months' => 0,
         ])))->toBeInstanceOf(QueryException::class);
 
-        // sessions_per_month > 4.
+        // O teto de cortes por mês foi removido: valores acima de 4 são aceitos.
+        $planAboveOldMonthCap = RecurrencePlan::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'service_id' => $service->getKey(),
+            'name' => 'Plano acima do teto mensal',
+            'sessions_per_month' => 5,
+        ]);
+        expect((int) $planAboveOldMonthCap->sessions_per_month)->toBe(5);
+
+        // O teto semanal também foi removido: valores acima de 2 são aceitos.
+        $planAboveOldWeekCap = RecurrencePlan::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'service_id' => $service->getKey(),
+            'name' => 'Plano acima do teto semanal',
+            'max_sessions_per_week' => 3,
+        ]);
+        expect((int) $planAboveOldWeekCap->max_sessions_per_week)->toBe(3);
+
+        // Mas ainda exigimos ao menos 1 corte por mês e por semana.
         expect(failedWrite(fn () => RecurrencePlan::factory()->create([
             'tenant_id' => $tenant->getKey(),
             'service_id' => $service->getKey(),
-            'sessions_per_month' => 5,
+            'sessions_per_month' => 0,
         ])))->toBeInstanceOf(QueryException::class);
 
-        // max_sessions_per_week > 2.
         expect(failedWrite(fn () => RecurrencePlan::factory()->create([
             'tenant_id' => $tenant->getKey(),
             'service_id' => $service->getKey(),
-            'max_sessions_per_week' => 3,
+            'max_sessions_per_week' => 0,
         ])))->toBeInstanceOf(QueryException::class);
 
         // preço negativo.

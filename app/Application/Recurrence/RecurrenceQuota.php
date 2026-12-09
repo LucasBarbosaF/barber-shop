@@ -12,10 +12,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * As três regras de cota da recorrência, num único ponto de decisão.
  *
- * 1. **Cota mensal** (`sessions_per_month`): 2 cortes por mês calendário, sem
+ * 1. **Cota mensal** (`sessions_per_month`): cortes por mês calendário, sem
  *    acúmulo — o que não usar em outubro perde.
- * 2. **Teto semanal** (`max_sessions_per_week`, máximo 2): nenhuma semana
- *    concentra mais do que o dobro da cota mensal.
+ * 2. **Teto semanal** (`max_sessions_per_week`): nenhuma semana concentra mais
+ *    cortes do que o limite definido no plano.
  * 3. **Teto total** (`duration_months × sessions_per_month`): sem ele, uma
  *    assinatura que começa dia 20 ganharia mês cheio + mês parcial e
  *    entregaria 14 cortes num plano de 12.

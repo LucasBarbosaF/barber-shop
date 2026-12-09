@@ -32,7 +32,7 @@ enum AppointmentStatus: string
             self::Confirmed => 'Confirmado',
             self::Arrived => 'Cliente chegou',
             self::InService => 'Em atendimento',
-            self::Completed => 'Concluído',
+            self::Completed => 'Atendimento finalizado',
             self::Canceled => 'Cancelado',
             self::NoShow => 'Não compareceu',
         };
@@ -70,9 +70,8 @@ enum AppointmentStatus: string
             self::NoShow,
         ],
         'arrived' => [
-            self::Confirmed,
+            self::Completed,
             self::Canceled,
-            self::NoShow,
         ],
         'canceled' => [
             self::Pending,

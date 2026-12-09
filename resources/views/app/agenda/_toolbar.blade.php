@@ -20,7 +20,7 @@
         </div>
 
         <div class="agenda-views" role="group" aria-label="Visão da agenda">
-            @foreach (['day' => 'Dia', 'week' => 'Semana', 'month' => 'Mês', 'list' => 'Lista'] as $viewKey => $viewLabel)
+            @foreach (['day' => 'Dia', 'week' => 'Semana', 'month' => 'Mês', 'barber' => 'Barbeiro', 'list' => 'Lista'] as $viewKey => $viewLabel)
                 <a href="{{ $nav['views'][$viewKey] }}"
                    class="agenda-view-btn @if ($view === $viewKey) is-active @endif"
                    @if ($view === $viewKey) aria-current="page" @endif>{{ $viewLabel }}</a>

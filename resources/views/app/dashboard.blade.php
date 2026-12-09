@@ -5,7 +5,7 @@
             'confirmed' => 'Confirmado',
             'arrived' => 'Cliente chegou',
             'in_service' => 'Em atendimento',
-            'completed' => 'Concluído',
+            'completed' => 'Atendimento finalizado',
             'canceled' => 'Cancelado',
             'no_show' => 'Não compareceu',
         ];

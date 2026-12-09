@@ -52,7 +52,7 @@
 
     <div class="col-md-4">
         <label for="sessions_per_month" class="form-label">Cortes por mês</label>
-        <input id="sessions_per_month" name="sessions_per_month" type="number" min="1" max="4"
+        <input id="sessions_per_month" name="sessions_per_month" type="number" min="1"
                value="{{ old('sessions_per_month', $plan?->sessions_per_month ?? 2) }}"
                class="form-control @error('sessions_per_month') is-invalid @enderror"
                data-plan-sessions required>
@@ -64,15 +64,9 @@
 
     <div class="col-md-4">
         <label for="max_sessions_per_week" class="form-label">Máximo por semana</label>
-        <select id="max_sessions_per_week" name="max_sessions_per_week"
-                class="form-select @error('max_sessions_per_week') is-invalid @enderror" required>
-            @foreach ([1, 2] as $weekLimit)
-                <option value="{{ $weekLimit }}"
-                    @selected((string) old('max_sessions_per_week', $plan?->max_sessions_per_week ?? 2) === (string) $weekLimit)>
-                    {{ $weekLimit }} corte(s) por semana
-                </option>
-            @endforeach
-        </select>
+        <input id="max_sessions_per_week" name="max_sessions_per_week" type="number" min="1"
+               value="{{ old('max_sessions_per_week', $plan?->max_sessions_per_week ?? 2) }}"
+               class="form-control @error('max_sessions_per_week') is-invalid @enderror" required>
         @error('max_sessions_per_week')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror

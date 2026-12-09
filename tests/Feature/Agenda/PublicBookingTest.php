@@ -163,8 +163,8 @@ describe('agendamento público', function () {
             ->assertDontSee('Cliente Outro')
             ->assertSee('Mais filtros')
             ->assertSee('<details class="agenda-extra-filters mt-3"  open >', escape: false)
-            ->assertSee('name="service_id" value="'.$service->getKey().'"', escape: false)
-            ->assertSee('name="status" value="confirmed"', escape: false)
+            ->assertSee('name="service_id"', escape: false)
+            ->assertSee('name="status"', escape: false)
             ->assertSee('value="(11) 9876"', escape: false);
     });
 

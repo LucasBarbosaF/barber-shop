@@ -197,7 +197,7 @@ describe('status do agendamento na agenda', function () {
                 'start_date' => $appointment->starts_at->toDateString(),
             ]))
             ->assertOk()
-            ->assertSee('Concluído')
+            ->assertSee('Atendimento finalizado')
             ->assertDontSee('Mudar status');
     });
 });

@@ -398,8 +398,8 @@ class RecurrenceController extends Controller
                 Rule::exists('services', 'id')->where('tenant_id', $tenantContext->id()),
             ],
             'duration_months' => ['required', 'integer', 'between:1,60'],
-            'sessions_per_month' => ['required', 'integer', 'between:1,4'],
-            'max_sessions_per_week' => ['sometimes', 'required', 'integer', 'between:1,2'],
+            'sessions_per_month' => ['required', 'integer', 'min:1'],
+            'max_sessions_per_week' => ['sometimes', 'required', 'integer', 'min:1'],
             'price' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
