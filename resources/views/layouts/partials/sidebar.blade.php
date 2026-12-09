@@ -6,7 +6,7 @@
     backend (`@can('users.view')` aqui é só espelho do que a rota já exige, e
     o link do painel do superadmin é do middleware `superadmin`).
 --}}
-<aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+<aside class="app-sidebar bg-body-secondary shadow" >
     <div class="sidebar-brand">
         <a href="{{ route('app.dashboard') }}" class="brand-link">
             @if (filled($currentBarbershop?->logo_path))

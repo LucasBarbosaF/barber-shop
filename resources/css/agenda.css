@@ -6,14 +6,6 @@
  * card, pill, chips e legenda.
  */
 
-body:has(.agenda-screen) .app-content {
-    background: #070d18;
-}
-
-body:has(.agenda-screen) .app-content > .container-fluid {
-    max-width: 1680px;
-}
-
 .agenda-screen {
     --ag-bg: #0b1220;
     --ag-surface: #0f1a2e;
@@ -239,6 +231,71 @@ body:has(.agenda-screen) .app-content > .container-fluid {
 .agenda-primary-btn:disabled {
     opacity: 0.65;
     cursor: wait;
+}
+
+.agenda-action-menu {
+    position: relative;
+}
+
+.agenda-action-toggle {
+    gap: 0.45rem;
+}
+
+.agenda-action-chevron {
+    font-size: 0.65rem;
+    transition: transform 0.15s ease;
+}
+
+.agenda-action-menu.is-open .agenda-action-chevron {
+    transform: rotate(180deg);
+}
+
+.agenda-action-list {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 12rem;
+    padding: 0.35rem;
+    border: 1px solid var(--ag-border-strong);
+    border-radius: 12px;
+    background: var(--ag-surface);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
+}
+
+.agenda-action-list[hidden] {
+    display: none;
+}
+
+.agenda-action-item {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.6rem 0.7rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ag-text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.agenda-action-item:hover {
+    background: var(--ag-surface-2);
+    color: var(--ag-text);
+}
+
+.agenda-action-item i {
+    width: 1rem;
+    color: #3b82f6;
+    text-align: center;
 }
 
 .agenda-ghost-btn {

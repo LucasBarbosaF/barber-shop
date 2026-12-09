@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt_BR">
+<html lang="pt_BR" >
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,13 +17,13 @@
     vira off-canvas no mobile. `layout-fixed` mantém header/sidebar fixos e o
     conteúdo como única área de rolagem.
 --}}
-<body class="layout-fixed sidebar-mini sidebar-expand-lg bg-body-tertiary">
+<body class="app-shell layout-fixed sidebar-mini sidebar-expand-lg">
     <div class="app-wrapper">
         @include('layouts.partials.header')
 
         @include('layouts.partials.sidebar')
 
-        <main class="app-main" style="background-color: #070d18">
+        <main class="app-main">
             <div class="app-content">
                 <div class="container-fluid">
                     @if (session('status'))

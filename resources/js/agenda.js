@@ -391,8 +391,47 @@ const initAgenda = (root) => {
         button.addEventListener('click', closeModal);
     });
 
+    /* ---------- Menu de ações do topo ---------- */
+
+    const actionMenu = root.querySelector('[data-agenda-action-menu]');
+    const actionToggle = root.querySelector('[data-agenda-action-toggle]');
+    const actionList = root.querySelector('[data-agenda-action-list]');
+
+    const closeActionMenu = () => {
+        if (!actionMenu || !actionList) {
+            return;
+        }
+
+        actionMenu.classList.remove('is-open');
+        actionList.hidden = true;
+        actionToggle?.setAttribute('aria-expanded', 'false');
+    };
+
+    actionToggle?.addEventListener('click', () => {
+        const willOpen = actionList.hidden;
+
+        actionList.hidden = !willOpen;
+        actionMenu.classList.toggle('is-open', willOpen);
+        actionToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    });
+
+    actionList?.querySelectorAll('button, a').forEach((item) => {
+        item.addEventListener('click', closeActionMenu);
+    });
+
+    document.addEventListener('click', (event) => {
+        if (actionMenu && !actionMenu.contains(event.target)) {
+            closeActionMenu();
+        }
+    });
+
     document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') {
+            return;
+        }
+
+        if (actionMenu && actionList && !actionList.hidden) {
+            closeActionMenu();
             return;
         }
 

@@ -135,10 +135,23 @@
                 </form>
 
                 @if ($canManageSchedule)
-                    <button type="button" class="agenda-primary-btn" data-agenda-new>
-                        <i class="fas fa-plus" aria-hidden="true"></i>
-                        <span>Novo agendamento</span>
-                    </button>
+                    <div class="agenda-action-menu" data-agenda-action-menu>
+                        <button type="button" class="agenda-primary-btn agenda-action-toggle" data-agenda-action-toggle aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-plus" aria-hidden="true"></i>
+                            <span>Agendar</span>
+                            <i class="fas fa-chevron-down agenda-action-chevron" aria-hidden="true"></i>
+                        </button>
+                        <div class="agenda-action-list" data-agenda-action-list hidden>
+                            <button type="button" class="agenda-action-item" data-agenda-new>
+                                <i class="fas fa-calendar-plus" aria-hidden="true"></i>
+                                <span>Novo agendamento</span>
+                            </button>
+                            <a href="{{ route('booking.show', $tenant->slug) }}" class="agenda-action-item" target="_blank" rel="noopener">
+                                <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                <span>Link Externo</span>
+                            </a>
+                        </div>
+                    </div>
                 @endif
             </div>
         </header>

@@ -1,0 +1,596 @@
+/*
+ * Tema do painel — a mesma linguagem visual da tela de Agendamentos.
+ *
+ * Base escura, superfícies em azul-petróleo, bordas suaves, cantos
+ * arredondados e um único azul de acento. O escopo fica em `body.app-shell`
+ * para não vazar para as páginas públicas (login, agendamento do cliente),
+ * que carregam o mesmo admin.css.
+ */
+
+body.app-shell {
+    --app-bg: #070d18;
+    --app-surface: #0f1a2e;
+    --app-surface-2: #142139;
+    --app-surface-3: #1b2b49;
+    --app-border: rgba(148, 163, 184, 0.14);
+    --app-border-strong: rgba(148, 163, 184, 0.28);
+    --app-text: #e8eef8;
+    --app-muted: #91a3bd;
+    --app-accent: #3b82f6;
+    --app-accent-strong: #2563eb;
+    --app-accent-soft: rgba(59, 130, 246, 0.16);
+    --app-success: #22c55e;
+    --app-warning: #f59e0b;
+    --app-danger: #f87171;
+    --app-radius: 16px;
+    --app-radius-sm: 10px;
+    --app-font: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+
+    /* Tokens do Bootstrap/AdminLTE apontando para a paleta do painel. */
+    --bs-body-bg: var(--app-bg);
+    --bs-body-bg-rgb: 7, 13, 24;
+    --bs-body-color: var(--app-text);
+    --bs-body-color-rgb: 232, 238, 248;
+    --bs-emphasis-color: #fff;
+    --bs-emphasis-color-rgb: 255, 255, 255;
+    --bs-secondary-color: var(--app-muted);
+    --bs-secondary-color-rgb: 145, 163, 189;
+    --bs-secondary-bg: var(--app-surface-2);
+    --bs-secondary-bg-rgb: 20, 33, 57;
+    --bs-tertiary-bg: var(--app-surface-3);
+    --bs-tertiary-bg-rgb: 27, 43, 73;
+    --bs-heading-color: var(--app-text);
+    --bs-border-color: var(--app-border);
+    --bs-border-color-translucent: var(--app-border);
+    --bs-primary: var(--app-accent);
+    --bs-primary-rgb: 59, 130, 246;
+    --bs-primary-text-emphasis: #93c5fd;
+    --bs-primary-bg-subtle: rgba(59, 130, 246, 0.14);
+    --bs-primary-border-subtle: rgba(59, 130, 246, 0.35);
+    --bs-link-color: #60a5fa;
+    --bs-link-color-rgb: 96, 165, 250;
+    --bs-link-hover-color: #93c5fd;
+    --bs-link-hover-color-rgb: 147, 197, 253;
+    --bs-body-font-family: var(--app-font);
+    --bs-body-font-size: 0.9375rem;
+    --bs-border-radius: 0.65rem;
+    --bs-border-radius-sm: 0.5rem;
+    --bs-border-radius-lg: var(--app-radius);
+    --bs-border-radius-xl: 1.25rem;
+
+    color-scheme: dark;
+    background-color: var(--app-bg);
+    color: var(--app-text);
+    font-family: var(--app-font);
+}
+
+/* ---------- Casca ---------- */
+
+.app-shell .app-wrapper,
+.app-shell .app-main,
+.app-shell .app-content {
+    background-color: var(--app-bg);
+    color: var(--app-text);
+}
+
+.app-shell .app-content > .container-fluid {
+    max-width: 1680px;
+    padding-top: 1.25rem;
+    padding-bottom: 1.5rem;
+}
+
+.app-shell .app-content {
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    scrollbar-width: thin;
+}
+
+.app-shell .app-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--app-border);
+    background: transparent;
+    color: var(--app-muted);
+    font-size: 0.8rem;
+}
+
+.app-shell .app-footer a {
+    color: var(--app-muted);
+}
+
+.app-shell .app-footer a:hover {
+    color: var(--app-text);
+}
+
+/* ---------- Topbar ---------- */
+
+.app-shell .app-header {
+    background-color: color-mix(in srgb, var(--app-surface) 94%, transparent);
+    border-bottom: 1px solid var(--app-border);
+    color: var(--app-text);
+    backdrop-filter: blur(10px);
+}
+
+.app-shell .app-header .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding-inline: 0.65rem;
+    border-radius: 9px;
+    color: var(--app-muted);
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.app-shell .app-header .nav-link:hover,
+.app-shell .app-header .nav-link:focus {
+    background-color: var(--app-surface-2);
+    color: var(--app-text);
+}
+
+.app-shell .app-header .nav-link.active {
+    color: #93c5fd;
+}
+
+.app-shell .app-header .dropdown-menu {
+    margin-top: 0.4rem;
+}
+
+/* ---------- Sidebar ---------- */
+
+.app-shell .app-sidebar {
+    --lte-sidebar-hover-bg: rgba(59, 130, 246, 0.12);
+    --lte-sidebar-color: var(--app-muted);
+    --lte-sidebar-hover-color: var(--app-text);
+    --lte-sidebar-active-color: #fff;
+    --lte-sidebar-menu-active-bg: var(--app-accent-soft);
+    --lte-sidebar-menu-active-color: #bfdbfe;
+    --lte-sidebar-submenu-bg: transparent;
+    --lte-sidebar-submenu-color: #8194ae;
+    --lte-sidebar-submenu-hover-bg: rgba(59, 130, 246, 0.1);
+    --lte-sidebar-submenu-hover-color: var(--app-text);
+    --lte-sidebar-submenu-active-bg: rgba(59, 130, 246, 0.16);
+    --lte-sidebar-submenu-active-color: #bfdbfe;
+    --lte-sidebar-header-color: #6f8199;
+    background-color: #0a1322;
+    border-right: 1px solid var(--app-border);
+    box-shadow: none !important;
+}
+
+.app-shell .sidebar-brand {
+    border-bottom: 1px solid var(--app-border);
+    background-color: #0a1322;
+}
+
+.app-shell .sidebar-brand .brand-link {
+    color: var(--app-text);
+}
+
+.app-shell .sidebar-brand .brand-text {
+    font-weight: 650;
+    letter-spacing: -0.01em;
+}
+
+.app-shell .sidebar-wrapper {
+    scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+    scrollbar-width: thin;
+}
+
+.app-shell .sidebar-menu .nav-link {
+    border-radius: var(--app-radius-sm);
+}
+
+.app-shell .sidebar-menu .nav-link.active {
+    box-shadow: inset 2px 0 0 var(--app-accent);
+}
+
+.app-shell .sidebar-menu .nav-link .nav-icon {
+    width: 1.15rem;
+    color: currentColor;
+    opacity: 0.9;
+}
+
+/* ---------- Tipografia ---------- */
+
+.app-shell h1,
+.app-shell h2,
+.app-shell h3,
+.app-shell h4,
+.app-shell h5,
+.app-shell h6,
+.app-shell .h1,
+.app-shell .h2,
+.app-shell .h3,
+.app-shell .h4,
+.app-shell .h5,
+.app-shell .h6 {
+    color: var(--app-text);
+    letter-spacing: -0.02em;
+}
+
+.app-shell h1,
+.app-shell .h3 {
+    font-weight: 750;
+}
+
+.app-shell .text-secondary,
+.app-shell .text-muted {
+    color: var(--app-muted) !important;
+}
+
+.app-shell .text-dark {
+    color: var(--app-text) !important;
+}
+
+.app-shell a {
+    text-decoration-color: rgba(96, 165, 250, 0.35);
+    text-underline-offset: 0.15em;
+}
+
+/* ---------- Cards ---------- */
+
+.app-shell .card {
+    --bs-card-bg: var(--app-surface);
+    --bs-card-cap-bg: transparent;
+    --bs-card-border-color: var(--app-border);
+    --bs-card-border-radius: var(--app-radius);
+    --bs-card-inner-border-radius: calc(var(--app-radius) - 1px);
+    background-color: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius);
+    box-shadow: 0 12px 30px rgba(2, 6, 23, 0.25);
+    color: var(--app-text);
+}
+
+/* Muitas telas usam `border-0`; no tema escuro a borda é o que separa o
+   card do fundo. */
+.app-shell .app-content .card.border-0 {
+    border: 1px solid var(--app-border) !important;
+}
+
+.app-shell .card-header,
+.app-shell .card-footer {
+    border-color: var(--app-border);
+    background-color: transparent;
+}
+
+.app-shell .card-header {
+    padding: 0.95rem 1.15rem;
+    font-weight: 650;
+}
+
+.app-shell .card-body {
+    padding: 1.15rem;
+}
+
+.app-shell .card-title {
+    font-weight: 700;
+}
+
+/* ---------- Tabelas ---------- */
+
+.app-shell .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--app-text);
+    --bs-table-border-color: var(--app-border);
+    --bs-table-striped-bg: rgba(148, 163, 184, 0.04);
+    --bs-table-striped-color: var(--app-text);
+    --bs-table-hover-bg: rgba(59, 130, 246, 0.07);
+    --bs-table-hover-color: var(--app-text);
+    --bs-table-active-bg: rgba(59, 130, 246, 0.1);
+    margin-bottom: 0;
+    color: var(--app-text);
+}
+
+.app-shell .table > :not(caption) > * > * {
+    border-color: var(--app-border);
+    background-color: transparent;
+    box-shadow: none;
+}
+
+.app-shell .table > thead th {
+    padding-block: 0.7rem;
+    border-bottom: 1px solid var(--app-border);
+    background-color: var(--app-surface-2);
+    color: var(--app-muted);
+    font-size: 0.68rem;
+    font-weight: 750;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.app-shell .table-light,
+.app-shell .table > thead.table-light,
+.app-shell .table > tfoot.table-light {
+    --bs-table-bg: var(--app-surface-2);
+    --bs-table-color: var(--app-muted);
+    --bs-table-border-color: var(--app-border);
+}
+
+.app-shell .table-hover > tbody > tr:hover > * {
+    --bs-table-bg-state: rgba(59, 130, 246, 0.07);
+    color: var(--app-text);
+}
+
+.app-shell .table-responsive {
+    border-radius: var(--app-radius);
+}
+
+/* ---------- Formulários ---------- */
+
+.app-shell .form-control,
+.app-shell .form-select {
+    min-height: 2.55rem;
+    border-color: var(--app-border);
+    border-radius: var(--app-radius-sm);
+    background-color: #0b1627;
+    color: var(--app-text);
+}
+
+.app-shell .form-control:focus,
+.app-shell .form-select:focus {
+    border-color: rgba(59, 130, 246, 0.65);
+    background-color: #0b1627;
+    color: var(--app-text);
+    box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.16);
+}
+
+.app-shell .form-control::placeholder {
+    color: #64748b;
+}
+
+.app-shell .form-control:disabled,
+.app-shell .form-select:disabled {
+    background-color: var(--app-surface-2);
+    color: #64748b;
+}
+
+.app-shell .form-label {
+    margin-bottom: 0.35rem;
+    color: #b8c6da;
+    font-size: 0.82rem;
+    font-weight: 650;
+}
+
+.app-shell .form-text {
+    color: var(--app-muted);
+}
+
+.app-shell .form-check-input {
+    border-color: var(--app-border-strong);
+    background-color: #0b1627;
+}
+
+.app-shell .form-check-input:checked {
+    border-color: var(--app-accent);
+    background-color: var(--app-accent);
+}
+
+.app-shell .form-check-input:focus {
+    border-color: rgba(59, 130, 246, 0.65);
+    box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.16);
+}
+
+.app-shell .form-check-label {
+    color: var(--app-text);
+}
+
+.app-shell .input-group-text {
+    border-color: var(--app-border);
+    background-color: var(--app-surface-2);
+    color: var(--app-muted);
+}
+
+.app-shell .invalid-feedback,
+.app-shell .form-text.text-danger {
+    color: #fca5a5;
+}
+
+/* ---------- Botões ---------- */
+
+.app-shell .btn {
+    border-radius: var(--app-radius-sm);
+    font-weight: 650;
+}
+
+.app-shell .btn-sm {
+    border-radius: 8px;
+}
+
+.app-shell .btn-primary {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--app-accent-strong);
+    --bs-btn-border-color: var(--app-accent-strong);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #1d4ed8;
+    --bs-btn-hover-border-color: #1d4ed8;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #1e40af;
+    --bs-btn-active-border-color: #1e40af;
+    --bs-btn-disabled-color: #cbd5e1;
+    --bs-btn-disabled-bg: #1e3a8a;
+    --bs-btn-disabled-border-color: #1e3a8a;
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
+}
+
+.app-shell .btn-outline-primary {
+    --bs-btn-color: #93c5fd;
+    --bs-btn-border-color: rgba(59, 130, 246, 0.55);
+    --bs-btn-hover-color: #dbeafe;
+    --bs-btn-hover-bg: rgba(59, 130, 246, 0.16);
+    --bs-btn-hover-border-color: rgba(59, 130, 246, 0.8);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: rgba(59, 130, 246, 0.24);
+    --bs-btn-active-border-color: #60a5fa;
+    --bs-btn-disabled-color: #64748b;
+    --bs-btn-disabled-border-color: var(--app-border);
+}
+
+.app-shell .btn-outline-danger {
+    --bs-btn-color: #fca5a5;
+    --bs-btn-border-color: rgba(248, 113, 113, 0.45);
+    --bs-btn-hover-color: #fee2e2;
+    --bs-btn-hover-bg: rgba(248, 113, 113, 0.16);
+    --bs-btn-hover-border-color: rgba(248, 113, 113, 0.7);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: rgba(248, 113, 113, 0.25);
+    --bs-btn-active-border-color: #f87171;
+}
+
+.app-shell .btn-link {
+    --bs-btn-color: #93c5fd;
+    --bs-btn-hover-color: #bfdbfe;
+}
+
+/* ---------- Dropdowns, modais e menus ---------- */
+
+.app-shell .dropdown-menu {
+    --bs-dropdown-bg: var(--app-surface-2);
+    --bs-dropdown-border-color: var(--app-border);
+    --bs-dropdown-color: #c6d3e6;
+    --bs-dropdown-link-color: #c6d3e6;
+    --bs-dropdown-link-hover-color: #fff;
+    --bs-dropdown-link-hover-bg: var(--app-accent-soft);
+    --bs-dropdown-link-active-color: #bfdbfe;
+    --bs-dropdown-link-active-bg: var(--app-accent-soft);
+    --bs-dropdown-divider-bg: var(--app-border);
+    --bs-dropdown-header-color: var(--app-muted);
+    padding: 0.4rem;
+    border-radius: 12px;
+    box-shadow: 0 18px 40px rgba(2, 6, 23, 0.45);
+}
+
+.app-shell .dropdown-item {
+    border-radius: 8px;
+}
+
+.app-shell .dropdown-item-text {
+    color: var(--app-muted);
+}
+
+.app-shell .modal-content {
+    border: 1px solid var(--app-border);
+    border-radius: 18px;
+    background-color: var(--app-surface);
+    color: var(--app-text);
+    box-shadow: 0 24px 60px rgba(2, 6, 23, 0.55);
+}
+
+.app-shell .modal-header,
+.app-shell .modal-footer {
+    border-color: var(--app-border);
+}
+
+.app-shell .modal-header {
+    padding: 1rem 1.25rem;
+}
+
+.app-shell .modal-body {
+    padding: 1.25rem;
+}
+
+.app-shell .modal-backdrop {
+    --bs-backdrop-bg: #020617;
+    --bs-backdrop-opacity: 0.7;
+}
+
+.app-shell .offcanvas {
+    border-color: var(--app-border);
+    background-color: var(--app-surface);
+    color: var(--app-text);
+}
+
+/* ---------- Paginação, badges e estados ---------- */
+
+.app-shell .pagination {
+    --bs-pagination-color: var(--app-muted);
+    --bs-pagination-bg: var(--app-surface);
+    --bs-pagination-border-color: var(--app-border);
+    --bs-pagination-hover-color: var(--app-text);
+    --bs-pagination-hover-bg: var(--app-surface-2);
+    --bs-pagination-hover-border-color: var(--app-border-strong);
+    --bs-pagination-active-color: #fff;
+    --bs-pagination-active-bg: var(--app-accent-strong);
+    --bs-pagination-active-border-color: var(--app-accent-strong);
+    --bs-pagination-disabled-color: #52637c;
+    --bs-pagination-disabled-bg: var(--app-surface);
+    --bs-pagination-disabled-border-color: var(--app-border);
+    gap: 0.25rem;
+}
+
+.app-shell .page-link {
+    border-radius: 8px;
+}
+
+.app-shell .badge {
+    font-weight: 650;
+    letter-spacing: 0.01em;
+}
+
+.app-shell .text-bg-light {
+    border: 1px solid var(--app-border);
+    background-color: var(--app-surface-3) !important;
+    color: var(--app-text) !important;
+}
+
+.app-shell .progress {
+    --bs-progress-bg: var(--app-surface-3);
+    --bs-progress-bar-bg: var(--app-accent);
+    border-radius: 999px;
+}
+
+.app-shell .alert {
+    border-radius: 12px;
+}
+
+.app-shell .list-group {
+    --bs-list-group-bg: var(--app-surface);
+    --bs-list-group-color: var(--app-text);
+    --bs-list-group-border-color: var(--app-border);
+    --bs-list-group-action-color: var(--app-text);
+    --bs-list-group-action-hover-bg: var(--app-surface-2);
+    --bs-list-group-action-hover-color: var(--app-text);
+    --bs-list-group-action-active-bg: var(--app-accent-soft);
+    --bs-list-group-action-active-color: #bfdbfe;
+}
+
+.app-shell .nav-tabs {
+    --bs-nav-tabs-border-color: var(--app-border);
+    --bs-nav-tabs-link-hover-border-color: var(--app-border);
+    --bs-nav-tabs-link-active-color: var(--app-text);
+    --bs-nav-tabs-link-active-bg: var(--app-surface);
+    --bs-nav-tabs-link-active-border-color: var(--app-border) var(--app-border) var(--app-surface);
+}
+
+.app-shell .breadcrumb {
+    --bs-breadcrumb-divider-color: #52637c;
+    --bs-breadcrumb-item-active-color: var(--app-muted);
+}
+
+/* ---------- Utilitários de cor usados nas telas ---------- */
+
+.app-shell .app-content .bg-white,
+.app-shell .app-content .bg-light,
+.app-shell .app-content .bg-body,
+.app-shell .app-content .bg-body-tertiary,
+.app-shell .app-content .bg-body-secondary {
+    background-color: var(--app-surface) !important;
+}
+
+.app-shell .app-content .border,
+.app-shell .app-content .border-top,
+.app-shell .app-content .border-bottom,
+.app-shell .app-content .border-start,
+.app-shell .app-content .border-end {
+    border-color: var(--app-border) !important;
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 767.98px) {
+    .app-shell .app-content > .container-fluid {
+        padding-top: 1rem;
+    }
+
+    .app-shell .card-header,
+    .app-shell .card-body {
+        padding: 0.9rem;
+    }
+}
