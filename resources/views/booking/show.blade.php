@@ -100,31 +100,10 @@
 
                                 <div class="row g-3">
                                     <div class="col-12">
-                                        <label class="form-label d-block">Profissional</label>
-                                        <div class="booking-barber-picker" role="radiogroup" aria-label="Selecione o profissional">
-                                            @foreach ($barbers as $barber)
-                                                <label class="booking-barber-card @if((string) old('barber_id') === (string) $barber->id) is-selected @endif">
-                                                    <input type="radio"
-                                                           name="barber_picker"
-                                                           value="{{ $barber->id }}"
-                                                           class="booking-barber-card-input"
-                                                           data-booking-barber-card
-                                                           @checked((string) old('barber_id') === (string) $barber->id)>
-                                                    <span class="booking-barber-card-body">
-                                                        <span class="booking-barber-avatar" aria-hidden="true">
-                                                            <i class="fas fa-user"></i>
-                                                        </span>
-                                                        <span class="booking-barber-name">{{ $barber->name }}</span>
-                                                        <span class="booking-barber-check" aria-hidden="true">
-                                                            <i class="fas fa-check"></i>
-                                                        </span>
-                                                    </span>
-                                                </label>
-                                            @endforeach
-                                        </div>
+                                        <label for="barber_id" class="form-label">Profissional</label>
                                         <select id="barber_id" name="barber_id"
-                                                class="booking-barber-select @error('barber_id') is-invalid @enderror"
-                                                data-booking-barber required aria-hidden="true" tabindex="-1">
+                                                class="form-select @error('barber_id') is-invalid @enderror"
+                                                data-booking-barber required>
                                             <option value="">Selecione o profissional</option>
                                             @foreach ($barbers as $barber)
                                                 <option value="{{ $barber->id }}"

@@ -35,7 +35,6 @@ if (bookingForm) {
     // Plano de recorrência: o serviço é o do plano e não aparece como campo.
     const fixedServiceId = bookingForm.dataset.bookingFixedService || '';
     const barber = bookingForm.querySelector('[data-booking-barber]');
-    const barberCards = [...bookingForm.querySelectorAll('[data-booking-barber-card]')];
     const date = bookingForm.querySelector('[data-booking-date]');
     const slotsContainer = bookingForm.querySelector('[data-booking-slots]');
     const timeInput = bookingForm.querySelector('[data-booking-time]');
@@ -204,26 +203,7 @@ if (bookingForm) {
         }
     };
 
-    const syncBarberCards = () => {
-        barberCards.forEach((card) => {
-            card.closest('.booking-barber-card')?.classList.toggle('is-selected', card.checked);
-        });
-    };
-
-    barberCards.forEach((card) => {
-        card.addEventListener('change', () => {
-            barber.value = card.value;
-            syncBarberCards();
-            filterServices();
-            loadSlots();
-        });
-    });
-
     barber.addEventListener('change', () => {
-        barberCards.forEach((card) => {
-            card.checked = card.value === barber.value;
-        });
-        syncBarberCards();
         filterServices();
         loadSlots();
     });
@@ -243,7 +223,6 @@ if (bookingForm) {
         }
     });
 
-    syncBarberCards();
     filterServices();
     loadSlots();
 
