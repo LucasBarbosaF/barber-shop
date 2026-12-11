@@ -11,6 +11,12 @@
     @vite(['resources/css/admin.css', 'resources/css/booking.css', 'resources/js/booking.js'])
 </head>
 <body class="bg-body-tertiary">
+    @if (filled($currentBarbershop?->slug))
+        <a class="booking-portal-link" href="{{ route('portal.show', $currentBarbershop->slug) }}">
+            <i class="fas fa-user" aria-hidden="true"></i>
+            Portal do Cliente
+        </a>
+    @endif
     {{ $slot }}
 </body>
 </html>

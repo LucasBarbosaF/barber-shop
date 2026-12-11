@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Domain\Agenda\Enums\AppointmentStatus;
 use App\Infrastructure\Shared\Persistence\TenantScopedModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
@@ -80,5 +81,13 @@ class Appointment extends TenantScopedModel
     public function recurrenceSubscription(): BelongsTo
     {
         return $this->belongsTo(RecurrenceSubscription::class);
+    }
+
+    /**
+     * @return HasMany<AppointmentEvent, $this>
+     */
+    public function events(): HasMany
+    {
+        return $this->hasMany(AppointmentEvent::class);
     }
 }

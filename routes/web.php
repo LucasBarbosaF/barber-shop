@@ -17,11 +17,16 @@ use App\Http\Controllers\App\SettingsController;
 use App\Http\Controllers\App\TeamController;
 use App\Http\Controllers\App\TenantController;
 use App\Http\Controllers\Auth\PasswordSetupController;
+use App\Http\Controllers\CustomerAppointmentController;
+use App\Http\Controllers\CustomerPortalAuthController;
+use App\Http\Controllers\CustomerPortalController;
+use App\Http\Controllers\CustomerRecurrenceController;
 use App\Http\Controllers\PublicBookingController;
 use App\Http\Controllers\PublicRecurrenceController;
 use App\Http\Middleware\SetPublicBookingTenant;
 use App\Http\Middleware\SetTenantDatabaseContext;
 use App\Http\Middleware\SetUserDatabaseContext;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -34,9 +39,15 @@ Route::middleware(['throttle:api', SetPublicBookingTenant::class])
     ->prefix('agendar/{tenant}')
     ->name('booking.')
     ->group(function (): void {
-        Route::get('/', [PublicBookingController::class, 'show'])->name('show');
+        /*
+         | A reserva avulsa não tem página própria mais: o Portal do Cliente é
+         | a porta de entrada (consulta, cadastro e reserva no mesmo fluxo).
+         | O nome da rota continua existindo para os links antigos — QR code,
+         | plano impresso, link em mensagem — caírem no portal em vez de 404.
+         */
+        Route::get('/', fn (Request $request) => redirect()
+            ->route('portal.show', $request->route('tenant')))->name('show');
         Route::get('/horarios', [PublicBookingController::class, 'availability'])->name('availability');
-        Route::post('/', [PublicBookingController::class, 'store'])->name('store');
 
         /*
          | Recorrência no site: o cliente escolhe um plano ativo, marca o corte
@@ -56,6 +67,71 @@ Route::middleware(['throttle:api', SetPublicBookingTenant::class])
             ->name('subscription.availability');
         Route::post('/recorrencia/{subscriptionPublicId}/cortes', [PublicRecurrenceController::class, 'storeCut'])
             ->name('subscription.cuts.store');
+    });
+
+/*
+ | Portal do Cliente.
+ |
+ | Mesma porta de entrada do agendamento público (`/portal/{tenant}` em vez de
+ | `/portal`) porque o sistema é multi-tenant: sem o slug não há como saber de
+ | qual barbearia é o telefone. `SetPublicBookingTenant` é reaproveitado para
+ | resolver o tenant e abrir o contexto de banco/RLS antes de qualquer consulta.
+ |
+ | O portal não usa o guard `web`; a sessão de cliente é verificada por
+ | `portal.auth`, que amarra o id do cliente ao tenant da rota.
+ */
+Route::middleware(['throttle:api', SetPublicBookingTenant::class, 'portal.enabled'])
+    ->prefix('portal/{tenant}')
+    ->name('portal.')
+    ->group(function (): void {
+        Route::get('/', [CustomerPortalController::class, 'show'])->name('show');
+        Route::get('/cadastro', [CustomerPortalAuthController::class, 'registerForm'])->name('register');
+        Route::post('/auth/request-code', [CustomerPortalAuthController::class, 'requestCode'])
+            ->middleware('throttle:portal-auth')
+            ->name('auth.request');
+        Route::post('/auth/verify-code', [CustomerPortalAuthController::class, 'verifyCode'])
+            ->middleware('throttle:portal-auth')
+            ->name('auth.verify');
+        Route::post('/auth/register', [CustomerPortalAuthController::class, 'register'])
+            ->middleware('throttle:portal-auth')
+            ->name('auth.register');
+        Route::post('/logout', [CustomerPortalController::class, 'logout'])->name('logout');
+
+        Route::middleware('portal.auth')->group(function (): void {
+            Route::get('/dashboard', [CustomerPortalController::class, 'dashboard'])->name('dashboard');
+
+            Route::get('/agendamentos/novo', [CustomerAppointmentController::class, 'create'])
+                ->name('appointments.create');
+            Route::get('/agendamentos', [CustomerAppointmentController::class, 'index'])
+                ->name('appointments.index');
+            Route::get('/agendamentos/{appointment}', [CustomerAppointmentController::class, 'show'])
+                ->name('appointments.show');
+
+            Route::get('/servicos', [CustomerAppointmentController::class, 'services'])->name('services');
+            Route::get('/barbeiros', [CustomerAppointmentController::class, 'barbers'])->name('barbers');
+            Route::get('/disponibilidade', [CustomerAppointmentController::class, 'availability'])
+                ->name('availability');
+
+            Route::post('/agendamentos', [CustomerAppointmentController::class, 'store'])
+                ->name('appointments.store');
+            Route::post('/agendamentos/{appointment}/cancelar', [CustomerAppointmentController::class, 'cancel'])
+                ->name('appointments.cancel');
+            Route::put('/agendamentos/{appointment}/reagendar', [CustomerAppointmentController::class, 'reschedule'])
+                ->name('appointments.reschedule');
+
+            Route::get('/recorrencia', [CustomerRecurrenceController::class, 'index'])
+                ->name('recurrence.index');
+            Route::get('/recorrencia/planos/{plan}', [CustomerRecurrenceController::class, 'showPlan'])
+                ->name('recurrence.plans.show');
+            Route::post('/recorrencia/planos/{plan}/assinar', [CustomerRecurrenceController::class, 'subscribe'])
+                ->name('recurrence.plans.subscribe');
+            Route::get('/recorrencia/{subscriptionPublicId}', [CustomerRecurrenceController::class, 'manage'])
+                ->name('recurrence.manage');
+            Route::get('/recorrencia/{subscriptionPublicId}/horarios', [CustomerRecurrenceController::class, 'availability'])
+                ->name('recurrence.availability');
+            Route::post('/recorrencia/{subscriptionPublicId}/cortes', [CustomerRecurrenceController::class, 'storeCut'])
+                ->name('recurrence.cuts.store');
+        });
     });
 
 // Primeiro acesso: troca obrigatória da senha provisória.
@@ -152,6 +228,8 @@ Route::middleware(['auth', 'password.set'])->group(function (): void {
         Route::middleware(['tenant.selected', 'permission:settings.manage'])->prefix('/app/configuracoes')->name('app.settings.')->group(function (): void {
             Route::get('/minha-barbearia', [SettingsController::class, 'barbershop'])->name('barbershop');
             Route::put('/minha-barbearia', [SettingsController::class, 'updateBarbershop'])->name('barbershop.update');
+            Route::get('/portal', [SettingsController::class, 'portal'])->name('portal');
+            Route::put('/portal', [SettingsController::class, 'updatePortal'])->name('portal.update');
             Route::get('/permissoes', [SettingsController::class, 'permissions'])->name('permissions');
             Route::get('/horarios', [SettingsController::class, 'hours'])->name('hours');
             Route::get('/pagamentos', [SettingsController::class, 'paymentMethods'])->name('payment-methods');

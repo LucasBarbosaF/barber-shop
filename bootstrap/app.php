@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureCustomerPortalEnabled;
+use App\Http\Middleware\EnsureCustomerPortalSession;
 use App\Http\Middleware\EnsurePasswordIsSet;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsureSuperadmin;
@@ -32,6 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'password.set' => EnsurePasswordIsSet::class,
             'permission' => EnsurePermission::class,
             'tenant.selected' => EnsureTenantSelected::class,
+            'portal.enabled' => EnsureCustomerPortalEnabled::class,
+            'portal.auth' => EnsureCustomerPortalSession::class,
         ]);
 
         /*

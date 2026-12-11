@@ -27,12 +27,38 @@ use Illuminate\Support\Str;
  * @property string|null $logo_path
  * @property array<int, string>|null $payment_methods
  * @property array<string, mixed>|null $whatsapp_settings
+ * @property array<string, mixed>|null $portal_settings
  */
-#[Fillable(['name', 'slug', 'document', 'email', 'phone', 'logo_path', 'payment_methods', 'whatsapp_settings', 'is_active', 'trial_ends_at'])]
+#[Fillable(['name', 'slug', 'document', 'email', 'phone', 'logo_path', 'payment_methods', 'whatsapp_settings', 'portal_settings', 'is_active', 'trial_ends_at'])]
 class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */
     use HasFactory;
+
+    /**
+     * Configuração padrão do Portal do Cliente.
+     *
+     * Os valores existem em código (e não só no banco) para que uma barbearia
+     * criada antes deste recurso funcione sem precisar de seeder. O que estiver
+     * salvo em `portal_settings` sobrescreve chave por chave.
+     *
+     * `otp_enabled` nasce desligado: a troca por código depende de um canal de
+     * WhatsApp/SMS configurado e será habilitada por barbearia quando o envio
+     * estiver disponível. Mesmo desligado, o login nunca confia apenas no
+     * telefone digitado — a sessão só é criada para um cliente que existe no
+     * tenant resolvido e passa pelas travas de rate limit.
+     *
+     * @var array<string, bool|int>
+     */
+    public const PORTAL_DEFAULTS = [
+        'enabled' => true,
+        'otp_enabled' => false,
+        'min_advance_minutes' => 60,
+        'min_cancel_hours' => 4,
+        'allow_barber_choice' => true,
+        'whatsapp_notifications' => false,
+        'allow_new_customer_registration' => true,
+    ];
 
     /**
      * Os modelos de domínio não ficam em App\Models, então o Laravel não
@@ -50,7 +76,62 @@ class Tenant extends Model
             'trial_ends_at' => 'datetime',
             'payment_methods' => 'array',
             'whatsapp_settings' => 'array',
+            'portal_settings' => 'array',
         ];
+    }
+
+    /**
+     * Configuração efetiva do portal: padrões do código + o que a barbearia
+     * salvou. Chaves desconhecidas são preservadas, mas nunca lidas pelo
+     * portal.
+     *
+     * @return array<string, bool|int>
+     */
+    public function portalSettings(): array
+    {
+        $settings = is_array($this->portal_settings) ? $this->portal_settings : [];
+
+        return array_merge(self::PORTAL_DEFAULTS, array_intersect_key($settings, self::PORTAL_DEFAULTS));
+    }
+
+    public function portalSetting(string $key, mixed $default = null): mixed
+    {
+        return $this->portalSettings()[$key] ?? $default;
+    }
+
+    public function portalEnabled(): bool
+    {
+        return (bool) $this->portalSetting('enabled', true);
+    }
+
+    public function portalOtpEnabled(): bool
+    {
+        return (bool) $this->portalSetting('otp_enabled', false);
+    }
+
+    public function portalMinAdvanceMinutes(): int
+    {
+        return max(0, (int) $this->portalSetting('min_advance_minutes', 60));
+    }
+
+    public function portalMinCancelHours(): int
+    {
+        return max(0, (int) $this->portalSetting('min_cancel_hours', 4));
+    }
+
+    public function portalAllowsBarberChoice(): bool
+    {
+        return (bool) $this->portalSetting('allow_barber_choice', true);
+    }
+
+    public function portalWhatsAppNotificationsEnabled(): bool
+    {
+        return (bool) $this->portalSetting('whatsapp_notifications', false);
+    }
+
+    public function portalAllowsNewCustomerRegistration(): bool
+    {
+        return (bool) $this->portalSetting('allow_new_customer_registration', true);
     }
 
     /**

@@ -216,6 +216,7 @@ it('freezes the set of classes extending a persistence base class', function ():
         'Domain/Tenant/Models/Tenant.php',
         'Infrastructure/Shared/Persistence/TenantScopedModel.php',
         'Models/Appointment.php',
+        'Models/AppointmentEvent.php',
         'Models/AppointmentNotification.php',
         'Models/Attendance.php',
         'Models/AttendanceItem.php',

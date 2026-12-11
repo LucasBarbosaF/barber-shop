@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 final class ListAvailableSlots extends Action
 {
     /**
-     * @param  array{barber_id: int, service_id: int, date: string, exclude_appointment_id?: int|null}  $input
+     * @param  array{barber_id: int, service_id: int, date: string, exclude_appointment_id?: int|null, min_advance_minutes?: int}  $input
      * @return array{slots: array<int, string>}
      */
     protected function handle(array $input): array
@@ -77,7 +77,14 @@ final class ListAvailableSlots extends Action
                 $period->ends_at->getTimestamp(),
             ]);
 
-        $now = CarbonImmutable::now(config('app.timezone'));
+        /*
+         * A antecedência mínima é uma política do agendamento (o portal usa a
+         * configuração da barbearia), não uma regra do cálculo em si. Entra como
+         * deslocamento do "agora" para que o mesmo algoritmo sirva à agenda
+         * interna (0) e ao portal (N minutos), sem duplicar a geração de slots.
+         */
+        $now = CarbonImmutable::now(config('app.timezone'))
+            ->addMinutes(max(0, (int) ($input['min_advance_minutes'] ?? 0)));
         $firstMinute = (int) ceil($opensAt->minute / 15) * 15;
         $slot = $opensAt->setMinute(0)->addMinutes($firstMinute);
         $slots = [];

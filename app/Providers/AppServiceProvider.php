@@ -82,6 +82,22 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
+        /*
+         * O login do portal não tem senha: o telefone é a chave pública. Sem
+         * limite, um script varre números e descobre quais têm cadastro. O
+         * limite é duplo — por IP (a origem) e por telefone (o alvo) — porque
+         * só o primeiro é contornado com proxies e só o segundo não protege
+         * contra varredura de vários números no mesmo IP.
+         */
+        RateLimiter::for('portal-auth', function (Request $request) {
+            $phone = preg_replace('/\D+/', '', (string) $request->input('phone')) ?? '';
+
+            return [
+                Limit::perMinute(10)->by('ip:'.$request->ip()),
+                Limit::perMinute(5)->by('phone:'.$phone),
+            ];
+        });
+
         View::composer('*', function ($view): void {
             $request = request();
             if (! $request->attributes->has('current_barbershop_branding')) {

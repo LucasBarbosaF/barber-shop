@@ -47,7 +47,7 @@ describe('configurações da barbearia', function () {
             ->assertOk()
             ->assertSee('Barbearia Identidade')
             ->assertSee('storage/'.$tenant->logo_path);
-        $this->get(route('booking.show', $tenant->slug))
+        $this->get(route('portal.show', $tenant->slug))
             ->assertOk()
             ->assertSee('Barbearia Identidade')
             ->assertSee('alt="Logo de Barbearia Identidade"', false)

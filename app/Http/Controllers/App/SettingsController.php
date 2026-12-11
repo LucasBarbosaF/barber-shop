@@ -60,6 +60,49 @@ class SettingsController extends Controller
         return redirect()->route('app.settings.barbershop')->with('status', 'Dados da barbearia atualizados.');
     }
 
+    public function portal(): View
+    {
+        $this->authorize('settings.manage');
+        $tenant = $this->currentTenant();
+
+        return view('app.settings.portal', [
+            'settings' => $tenant->portalSettings(),
+            'portalUrl' => route('portal.show', $tenant->slug),
+        ]);
+    }
+
+    public function updatePortal(Request $request): RedirectResponse
+    {
+        $this->authorize('settings.manage');
+        $tenant = $this->currentTenant();
+
+        $attributes = $request->validate([
+            'min_advance_minutes' => ['required', 'integer', 'min:0', 'max:10080'],
+            'min_cancel_hours' => ['required', 'integer', 'min:0', 'max:168'],
+        ], [
+            'min_advance_minutes.integer' => 'Informe uma antecedência entre 0 e 10080 minutos.',
+            'min_advance_minutes.min' => 'Informe uma antecedência entre 0 e 10080 minutos.',
+            'min_advance_minutes.max' => 'Informe uma antecedência entre 0 e 10080 minutos.',
+            'min_cancel_hours.integer' => 'Informe um prazo entre 0 e 168 horas.',
+            'min_cancel_hours.min' => 'Informe um prazo entre 0 e 168 horas.',
+            'min_cancel_hours.max' => 'Informe um prazo entre 0 e 168 horas.',
+        ]);
+
+        $tenant->update([
+            'portal_settings' => array_merge($tenant->portalSettings(), [
+                'enabled' => $request->boolean('enabled'),
+                'otp_enabled' => $request->boolean('otp_enabled'),
+                'allow_barber_choice' => $request->boolean('allow_barber_choice'),
+                'whatsapp_notifications' => $request->boolean('whatsapp_notifications'),
+                'allow_new_customer_registration' => $request->boolean('allow_new_customer_registration'),
+                'min_advance_minutes' => (int) $attributes['min_advance_minutes'],
+                'min_cancel_hours' => (int) $attributes['min_cancel_hours'],
+            ]),
+        ]);
+
+        return redirect()->route('app.settings.portal')->with('status', 'Configurações do portal atualizadas.');
+    }
+
     public function permissions(): View
     {
         $this->authorize('settings.manage');

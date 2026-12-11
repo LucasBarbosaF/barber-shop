@@ -13,6 +13,8 @@ export default defineConfig({
                 'resources/js/booking.js',
                 'resources/css/login.css',
                 'resources/css/booking.css',
+                'resources/css/portal.css',
+                'resources/js/portal.js',
                 'resources/css/agenda.css',
                 'resources/js/agenda.js'
             ],

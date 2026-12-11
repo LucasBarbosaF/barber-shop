@@ -28,7 +28,7 @@
                     </div>
                     <h2>Nenhum plano disponível agora</h2>
                     <p>Esta barbearia ainda não oferece planos de recorrência. Você pode agendar avulso.</p>
-                    <a class="btn btn-primary" href="{{ route('booking.show', $tenant->slug) }}">
+                    <a class="btn btn-primary" href="{{ route('portal.show', $tenant->slug) }}">
                         <i class="fas fa-calendar me-1" aria-hidden="true"></i> Agendar avulso
                     </a>
                 </section>
@@ -85,7 +85,7 @@
 
             <footer class="booking-footer">
                 Precisa de ajuda? Entre em contato com <strong>{{ $tenant->name }}</strong>.
-                <a href="{{ route('booking.show', $tenant->slug) }}">Agendar avulso</a>
+                <a href="{{ route('portal.show', $tenant->slug) }}">Agendar avulso</a>
             </footer>
         </div>
     </main>

@@ -147,7 +147,7 @@
                                 <i class="fas fa-calendar-plus" aria-hidden="true"></i>
                                 <span>Novo agendamento</span>
                             </button>
-                            <a href="{{ route('booking.show', $tenant->slug) }}" class="agenda-action-item" target="_blank" rel="noopener">
+                            <a href="{{ route('portal.show', $tenant->slug) }}" class="agenda-action-item" target="_blank" rel="noopener">
                                 <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
                                 <span>Link Externo</span>
                             </a>

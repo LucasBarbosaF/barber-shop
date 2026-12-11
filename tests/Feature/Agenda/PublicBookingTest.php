@@ -4,7 +4,6 @@ use App\Application\Agenda\Actions\ListAvailableSlots;
 use App\Domain\Tenant\Enums\MembershipRole;
 use App\Domain\Tenant\Models\Tenant;
 use App\Models\Appointment;
-use App\Models\AppointmentNotification;
 use App\Models\Barber;
 use App\Models\BlockedPeriod;
 use App\Models\BusinessHour;
@@ -48,14 +47,14 @@ function createBookableBarberAndService(
 }
 
 describe('agendamento público', function () {
-    it('lista os horários disponíveis conforme expediente e duração do serviço', function () {
+    it('leva o link antigo de agendamento para o portal e lista os horários disponíveis', function () {
         [$tenant] = tenantWithUser(MembershipRole::Admin);
         [$barber, $service, $date] = createBookableBarberAndService($tenant);
 
         $this->get(route('booking.show', $tenant->slug))
-            ->assertOk()
-            ->assertSee('Agende seu horário online')
-            ->assertSee('Barbeiro Agenda');
+            ->assertRedirect(route('portal.show', $tenant->slug));
+
+        $this->post('/agendar/'.$tenant->slug)->assertStatus(405);
 
         $this->get(route('booking.availability', $tenant->slug).'?'.http_build_query([
             'barber_id' => $barber->getKey(),
@@ -168,63 +167,7 @@ describe('agendamento público', function () {
             ->assertSee('value="(11) 9876"', escape: false);
     });
 
-    it('cria automaticamente o cliente pelo telefone e notifica a conta do barbeiro', function () {
-        [$tenant, $admin] = tenantWithUser(MembershipRole::Admin);
-        [$barberUser] = addMemberTo($tenant, MembershipRole::Barber);
-        [$barber, $service, $date] = createBookableBarberAndService($tenant, $barberUser);
-
-        $this->post(route('booking.store', $tenant->slug), [
-            'barber_id' => $barber->getKey(),
-            'service_id' => $service->getKey(),
-            'date' => $date->toDateString(),
-            'time' => '09:00',
-            'customer_name' => 'Cliente Público',
-            'customer_phone' => '(11) 99210-8613',
-        ])
-            ->assertRedirect(route('booking.show', $tenant->slug))
-            ->assertSessionHas('booking_status');
-
-        actingInTenant($tenant);
-        actingAsUser($barberUser);
-        $customer = Customer::query()->where('phone', '11992108613')->firstOrFail();
-        $appointment = Appointment::query()
-            ->where('customer_id', $customer->getKey())
-            ->firstOrFail();
-
-        expect($customer->name)->toBe('Cliente Público')
-            ->and($appointment->barber_id)->toBe($barber->getKey())
-            ->and($appointment->service_id)->toBe($service->getKey())
-            ->and($appointment->starts_at->format('H:i'))->toBe('09:00')
-            ->and(AppointmentNotification::query()->where('user_id', $barberUser->getKey())->count())->toBe(1);
-
-        actingWithoutTenant();
-        $notifications = $this->actingAs($barberUser)
-            ->withSession(['current_tenant_id' => (string) $tenant->getKey()])
-            ->getJson(route('app.appointment-notifications.index'))
-            ->assertOk()
-            ->assertJsonPath('data.0.message', 'Cliente Público agendou '.$service->name.' com Barbeiro Agenda às '.$date->format('d/m').' 09:00.');
-
-        $notificationId = $notifications->json('data.0.id');
-        $this->actingAs($barberUser)
-            ->withSession(['current_tenant_id' => (string) $tenant->getKey()])
-            ->patchJson(route('app.appointment-notifications.read', $notificationId))
-            ->assertNoContent();
-
-        $this->actingAs($barberUser)
-            ->withSession(['current_tenant_id' => (string) $tenant->getKey()])
-            ->getJson(route('app.appointment-notifications.index'))
-            ->assertOk()
-            ->assertJsonCount(0, 'data');
-
-        $this->actingAs($barberUser)
-            ->withSession(['current_tenant_id' => (string) $tenant->getKey()])
-            ->get(route('app.agenda.index', ['date' => $date->toDateString()]))
-            ->assertOk()
-            ->assertSee('Cliente Público')
-            ->assertSee('09:00–09:30');
-    });
-
-    it('não oferece slots já ocupados nem aceita reserva concorrente do mesmo horário', function () {
+    it('não oferece slots já ocupados nem bloqueados', function () {
         [$tenant] = tenantWithUser(MembershipRole::Admin);
         [$barber, $service, $date] = createBookableBarberAndService($tenant);
         actingInTenant($tenant);
@@ -266,17 +209,6 @@ describe('agendamento público', function () {
         expect($availability->json('data'))->not->toContain('09:00');
         expect($availability->json('data'))->not->toContain('10:00')
             ->and($availability->json('data'))->toContain('10:30');
-
-        $this->from(route('booking.show', $tenant->slug))
-            ->post(route('booking.store', $tenant->slug), [
-                'barber_id' => $barber->getKey(),
-                'service_id' => $service->getKey(),
-                'date' => $date->toDateString(),
-                'time' => '09:00',
-                'customer_name' => 'Outro Cliente',
-                'customer_phone' => '11990000000',
-            ])
-            ->assertSessionHasErrors('time');
     });
 
     it('não permite consultar barbeiro de outro tenant pelo slug público', function () {
@@ -291,7 +223,7 @@ describe('agendamento público', function () {
         ]))->assertNotFound();
     });
 
-    it('exibe e aceita somente serviços vinculados ao barbeiro escolhido', function () {
+    it('aceita na consulta de horários apenas serviços vinculados ao barbeiro', function () {
         [$tenant] = tenantWithUser(MembershipRole::Admin);
         [$barber, $service, $date] = createBookableBarberAndService($tenant);
         actingInTenant($tenant);
@@ -299,9 +231,18 @@ describe('agendamento público', function () {
             'tenant_id' => $tenant->getKey(),
             'name' => 'Barba não realizada',
         ]);
+        $customer = Customer::factory()->create([
+            'tenant_id' => $tenant->getKey(),
+            'phone' => '11992108613',
+        ]);
         actingWithoutTenant();
 
-        $this->get(route('booking.show', $tenant->slug))
+        $this->withSession(['customer_portal' => [
+            'tenant_id' => (string) $tenant->getKey(),
+            'customer_id' => (int) $customer->getKey(),
+            'authenticated_at' => now()->toIso8601String(),
+        ]])
+            ->get(route('portal.appointments.create', $tenant->slug))
             ->assertOk()
             ->assertSee('data-service-ids="'.$service->getKey().'"', escape: false)
             ->assertSee($service->name)
@@ -314,16 +255,5 @@ describe('agendamento público', function () {
         ]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('service_id');
-
-        $this->from(route('booking.show', $tenant->slug))
-            ->post(route('booking.store', $tenant->slug), [
-                'barber_id' => $barber->getKey(),
-                'service_id' => $unlinkedService->getKey(),
-                'date' => $date->toDateString(),
-                'time' => '09:00',
-                'customer_name' => 'Cliente Serviço Inválido',
-                'customer_phone' => '11990000001',
-            ])
-            ->assertSessionHasErrors('service_id');
     });
 });

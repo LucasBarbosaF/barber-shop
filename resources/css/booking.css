@@ -548,3 +548,37 @@ body:has(.booking-page) {
 }
 
 
+
+.booking-portal-link {
+    position: fixed;
+    z-index: 20;
+    top: 1rem;
+    right: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid rgb(36 87 197 / 16%);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 92%);
+    box-shadow: 0 8px 24px rgb(15 23 42 / 8%);
+    color: #2457c5;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+    backdrop-filter: blur(8px);
+}
+
+.booking-portal-link:hover {
+    border-color: rgb(36 87 197 / 35%);
+    color: #1a44a0;
+}
+
+@media (max-width: 640px) {
+    .booking-portal-link {
+        top: 0.65rem;
+        right: 0.65rem;
+        padding: 0.42rem 0.7rem;
+        font-size: 0.72rem;
+    }
+}

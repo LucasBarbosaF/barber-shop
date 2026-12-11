@@ -131,7 +131,8 @@ $guest = new Client([
 renderRoutes($guest, 'guest', [
     'login' => '/login',
     'forgot' => '/forgot-password',
-    'booking' => '/agendar/teste',
+    'portal' => '/portal/teste',
+    'portal-cadastro' => '/portal/teste/cadastro',
 ]);
 
 $super = new Client([
